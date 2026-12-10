@@ -10,7 +10,7 @@
  *   - registering a schema whose EF isn't in the fleet fails CI.
  *
  * `sdk: false` entries are the legitimate non-SDK surface: the cron-only family
- * (`X-Internal-Token`), the operator-JWT login, and demo/util functions. Keep
+ * (`X-Internal-Token`) and the operator-JWT login. Keep
  * this list in lock-step with the deployed fleet — update it whenever an EF is
  * deployed or retired. (A live-fleet cross-check against the Supabase API is a
  * credentialed CI follow-up; this manifest is the reviewable source of truth.)
@@ -21,7 +21,7 @@ export interface FleetEntry {
   /** Exposed as a typed method in `@lyntari/sdk` (⇒ must be in `efRegistry`). */
   readonly sdk: boolean;
   /** Why a `sdk: false` EF is intentionally not in the SDK. */
-  readonly exemptReason?: 'cron-internal-token' | 'operator-login' | 'demo-util';
+  readonly exemptReason?: 'cron-internal-token' | 'operator-login';
 }
 
 export const DEPLOYED_FLEET: readonly FleetEntry[] = [
@@ -100,7 +100,6 @@ export const DEPLOYED_FLEET: readonly FleetEntry[] = [
   // X-Internal-Token (platform/partner/edge/cron push paths) — no SDK surface.
   { slug: 'ingest-external-signal', sdk: false, exemptReason: 'cron-internal-token' },
   { slug: 'weather-refresh', sdk: false, exemptReason: 'cron-internal-token' },
-  { slug: 'refresh-demo-data', sdk: false, exemptReason: 'demo-util' },
   { slug: 'check-wait-time-notifications', sdk: false, exemptReason: 'cron-internal-token' },
   { slug: 'check-proximity-notifications', sdk: false, exemptReason: 'cron-internal-token' },
   { slug: 'ml-run-inference', sdk: false, exemptReason: 'cron-internal-token' },
