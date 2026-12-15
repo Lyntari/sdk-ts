@@ -1,9 +1,10 @@
 /**
- * Operator server-to-server surface (cluster #89, §36.2; extended by clusters
- * #83/#84 coverage reads and #85 venue onboarding + ingestion).
+ * Operator server-to-server surface: API-key management, insights and
+ * recommendations reads, audit log, coverage reads, what-if, and venue
+ * onboarding.
  *
  *   - `operator-insights` / `operator-recommendations` (POST, per-partner API key
- *     in `_auth.apiKey`) — read the caller org's persona-packaged insights /
+ *     in `_auth.apiKey`) — read the caller org's insights /
  *     staffing recommendations. The key is bound to one org server-side; passing
  *     a `target_org` for a different org is rejected (`org_access_denied`).
  *   - `manage-api-keys` (POST, HMAC + operator JWT) — issue / rotate / revoke the
@@ -93,7 +94,7 @@ export const OperatorRecommendationsResponseSchema = z.object({
   org_id: z.string(),
 });
 
-// === audit log (partner API key; cluster #80, §4.7) =======================
+// === audit log (partner API key) ==========================================
 
 export const OperatorAuditLogRequestSchema = z.object({
   /** Optional; must equal the key's own org — a different org is rejected. */
@@ -125,7 +126,7 @@ export const OperatorAuditLogResponseSchema = z.object({
   org_id: z.string(),
 });
 
-// === sensor coverage (partner API key; cluster #83, §4.10) ================
+// === sensor coverage (partner API key) ====================================
 
 export const OperatorSensorCoverageRequestSchema = z.object({
   /** Optional; must equal the key's own org — a different org is rejected. */
@@ -152,7 +153,7 @@ export const OperatorSensorCoverageResponseSchema = z.object({
   org_id: z.string(),
 });
 
-// === external-feed coverage (partner API key; cluster #84, §4.11) ==========
+// === external-feed coverage (partner API key) =============================
 
 export const OperatorExternalFeedCoverageRequestSchema = z.object({
   /** Optional; must equal the key's own org — a different org is rejected. */
@@ -179,14 +180,12 @@ export const OperatorExternalFeedCoverageResponseSchema = z.object({
   org_id: z.string(),
 });
 
-// === what-if projection (partner API key; cluster #85, §4.12 / §21.2) ======
+// === what-if projection (partner API key) =================================
 //
-// A bounded, guarded query surface — the operator asks a small parameter set
+// A bounded query surface — the operator gives a small parameter set
 // (attendance / closed zones / event phase / relative service rate) and gets a
-// projected wait / congestion / staffing picture. It is NOT a live simulation
-// run: the server answers from a deterministic surrogate. The bounds + auth +
-// rate-limit are the model-extraction defense, so a caller cannot sweep the
-// surface to reconstruct the underlying model.
+// projected wait / congestion / staffing picture. Parameters are bounded
+// server-side and calls are rate-limited.
 
 export const OperatorWhatIfRequestSchema = z.object({
   /** Optional; must equal the key's own org — a different org is rejected. */
@@ -227,7 +226,7 @@ export const OperatorWhatIfResponseSchema = z.object({
   }),
 });
 
-// === POS connect (partner API key; cluster #85, §4.12, JC-1) ================
+// === POS connect (partner API key) ========================================
 //
 // Returns the aggregator's hosted connect-widget (iFrame) URL. The venue admin
 // opens it and authorizes their POS *inside the aggregator* — the aggregator
@@ -254,7 +253,7 @@ export const PosConnectResponseSchema = z.object({
   connection_row_id: z.string(),
 });
 
-// === operator onboarding config (partner API key; cluster #85, §4.12, JC-5) =
+// === operator onboarding config (partner API key) =========================
 //
 // A single action-dispatched surface for per-venue onboarding config CRUD:
 // read the venue's onboarding config, register a sensor source or an external

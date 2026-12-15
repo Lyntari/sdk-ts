@@ -2,7 +2,40 @@
 
 All notable changes to `@lyntari/sdk` are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> **Versioning convention (cluster #42, 2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
+> **Versioning convention (2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
+
+## v0.3.0 - first npm release since v0.2.4: operator coverage, what-if and onboarding surface
+
+**Read this first if you are upgrading from v0.2.4.** v0.2.5, v0.2.6 and v0.2.7 (below) were written up but never published to npm. v0.3.0 is the first release that ships them, so upgrading from v0.2.4 picks up everything in those three sections plus the additions here. The version is a minor bump, not a patch, because v0.2.6 contains a **breaking change**: `client.auth.resetPassword` now takes a single-use `token` (from `client.auth.requestPasswordReset`) instead of `{ email, new_password }`. See v0.2.6.
+
+### Added (operator server-to-server surface)
+
+All of these authenticate with a per-partner API key (first argument), the same auth mode as `operator.insights` / `operator.recommendations`. A `target_org` that isn't the key's own org is rejected with `org_access_denied`.
+
+- `client.operator.sensorCoverage(partnerApiKey, { target_org? })` — the org's whole-crowd sensor coverage per source (`ticket_scan`, `turnstile`, `access_control`, `wifi_probe`, `app_signal`), with a coverage confidence and per-source freshness (`last_reading_at`, `is_stale`). Wraps the `operator-sensor-coverage` Edge Function.
+- `client.operator.externalFeedCoverage(partnerApiKey, { target_org? })` — the org's external-detector feed coverage (`screening`, `acoustic`, `drone`, `fire`, `medical`, `camera_cv`), with a coverage confidence and per-feed freshness (`last_signal_at`, `is_stale`). Wraps `operator-external-feed-coverage`.
+- `client.operator.whatIf(partnerApiKey, { venue_id, scenario, target_org? })` — a bounded scenario projection for a venue: give attendance, closed zones, event phase and a service-rate multiplier; get back projected wait, congestion tier and staffing need. Out-of-range parameters are rejected, and it is rate-limited. Wraps `operator-what-if`.
+- `client.operator.connectPos(partnerApiKey, { venue_id, aggregator, target_org? })` — begin POS onboarding for a venue. Returns the aggregator's hosted connect-widget URL (`aggregator` is `omnivore`, `olo` or `rutter`); the venue admin authorizes their POS inside the aggregator, which holds the POS credentials. Wraps `pos-connect`.
+- `client.operator.onboard(partnerApiKey, { action, ... })` — per-venue onboarding configuration, dispatched by `action`, with convenience wrappers:
+  - `venueConfig(partnerApiKey, { venue_id })` — read the venue's onboarding config (sensors, feeds, POS connection, mappings, status);
+  - `registerSensorSource(...)` — register a whole-crowd sensor source;
+  - `registerExternalSource(...)` — register an external detector feed;
+  - `submitIngestMapping(...)` — submit a declarative raw-export → canonical-stream ingest mapping.
+
+  Wraps `operator-onboard`.
+
+Backed by the new `Operator*` / `PosConnect*` schemas in `src/schemas/operator.ts`, with method tests in `tests/methods.test.ts`. `openapi.yaml` covers all of them (49 paths).
+
+### Changed (release tooling; no effect on SDK behavior)
+
+- Releases now publish through **npm trusted publishing** instead of a stored `NPM_TOKEN` secret. `publish.yml` gets `id-token: write`, runs on Node 24 (trusted publishing needs npm 11.5.1+ on Node 22.14.0+, checked by `scripts/check-npm-trusted-publishing.mjs`), and no longer caches dependencies. Each published version now carries an npm provenance attestation that links the tarball to the commit and workflow run that built it.
+- CI runs on Node 20 and Node 24, so a pull request proves the tests pass on the runtime the release is built with.
+
+### Documentation
+
+- README: an install command, a "Partner (server-to-server) methods" section covering the `client.operator` surface and partner API keys, and pointers to the bundled type definitions instead of source files that aren't in the package.
+- `docs/README.md` now lists the location-tracker guide.
+- Source comments reworded for a public audience. No behavior or type changes.
 
 ## v0.2.7 - operator audit-log surface
 
@@ -16,7 +49,7 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 - **New `client.operator` domain** for the enterprise server-to-server surface:
   - `client.operator.manageApiKeys({ action })` — issue / rotate / revoke the org's own partner API keys (HMAC + operator JWT). `issue` and `rotate` return `{ key }` with the raw `api_key` exactly once; `revoke` returns `{ revoked }`. Wraps the `manage-api-keys` Edge Function.
-  - `client.operator.insights(partnerApiKey, { target_org?, limit? })` — the org's persona-packaged insights, authenticated by a per-partner API key (distinct from the consumer `apiKey`). A `target_org` that isn't the key's own org is rejected with `org_access_denied`. Wraps `operator-insights`.
+  - `client.operator.insights(partnerApiKey, { target_org?, limit? })` — the org's insights, authenticated by a per-partner API key (distinct from the consumer `apiKey`). A `target_org` that isn't the key's own org is rejected with `org_access_denied`. Wraps `operator-insights`.
   - `client.operator.recommendations(partnerApiKey, { target_org?, limit? })` — the org's staffing recommendations, same partner-key auth. Wraps `operator-recommendations`.
   - Backed by `src/schemas/operator.ts`; coverage in `tests/methods.test.ts`.
 
@@ -43,7 +76,7 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 ## v0.2.4 - documentation cleanup release
 
-Documentation + tooling cleanup, no behavior change in the SDK runtime. Validates the simplified `publish.yml` workflow (cluster #42) in isolation before any feature release. Specifically:
+Documentation + tooling cleanup, no behavior change in the SDK runtime. Validates the simplified `publish.yml` workflow in isolation before any feature release. Specifically:
 
 - **CHANGELOG backfill** — adds entries for the four operator-surface SDK methods (`client.insights.recordFeedback`, `client.insights.updateLifecycle`, `client.events.manageStaffing`, `client.events.managePhase`) that landed in the v0.2.2 unreleased train but weren't documented at the time. See the v0.2.2 section below for the per-method shape.
 - **Versioning convention retired** — `## vX.Y.Z - Unreleased` → CI-stamps-release-date pattern removed. Future entries use `## vX.Y.Z` (with an optional one-line summary like this section's header) and release dates live in git tags + npm package metadata. Historical sections preserved as-is.
@@ -55,21 +88,21 @@ Documentation + tooling cleanup, no behavior change in the SDK runtime. Validate
 
 ### Changed
 
-- Internal documentation cleanup per CLAUDE.md sdk-ts boundary directive — no behavior change, no wire contract change, no method signature change. Scrubs internal SQL identifiers, RPC names, RPC parameter names, internal config keys, SQLSTATE codes, and internal cluster-tracking markers from docstrings and public JSDoc. See [Lyntari/sdk-ts#5](https://github.com/Lyntari/sdk-ts/pull/5) for the cleanup audit + the resulting diff.
+- Internal documentation cleanup — no behavior change, no wire contract change, no method signature change. Scrubs internal SQL identifiers, RPC names, RPC parameter names, internal config keys, SQLSTATE codes, and internal cluster-tracking markers from docstrings and public JSDoc. See [Lyntari/sdk-ts#5](https://github.com/Lyntari/sdk-ts/pull/5) for the cleanup audit + the resulting diff.
 
 ## v0.2.2 - Unreleased
 
-### Added (operator surface — clusters #13 + #14)
+### Added (operator surface)
 
-- `client.insights.recordFeedback({ insightId, sentiment, reasonCode?, operatorUserId?, notes? })` — 👍 / 👎 feedback path for operator-facing insights. Sentiment is the discriminator (`useful` / `not_useful`); `reasonCode` is validated server-side against the `ops.config.insight_feedback_reason_codes` allowed-codes registry. HMAC + JWT auth. Wraps the `record-insight-feedback` Edge Function (deployed May 2026). Backed by `RecordInsightFeedbackRequestSchema` / `RecordInsightFeedbackResponseSchema` in `src/schemas/insights.ts`; happy-path + invalid-reason-code tests in `tests/methods.test.ts`.
+- `client.insights.recordFeedback({ insightId, sentiment, reasonCode?, operatorUserId?, notes? })` — 👍 / 👎 feedback path for operator-facing insights. Sentiment is the discriminator (`useful` / `not_useful`); `reasonCode` is validated server-side against an allowed-codes list. HMAC + JWT auth. Wraps the `record-insight-feedback` Edge Function (deployed May 2026). Backed by `RecordInsightFeedbackRequestSchema` / `RecordInsightFeedbackResponseSchema` in `src/schemas/insights.ts`; happy-path + invalid-reason-code tests in `tests/methods.test.ts`.
 
-- `client.insights.updateLifecycle({ insightId, action, actionTakenText? })` — operator state-machine transitions for insights (`acknowledge` / `act` / `dismiss`). `action='act'` requires `actionTakenText`; the server returns the new lifecycle state derived from the `(acknowledged_at, acted_at, dismissed_at)` triple. HMAC + JWT auth. Wraps the `update-insight-lifecycle` Edge Function. Backed by `UpdateInsightLifecycleRequestSchema` (discriminated on `action`) + `UpdateInsightLifecycleResponseSchema` in `src/schemas/insights.ts`; discriminated-union branch coverage in `tests/methods.test.ts`.
+- `client.insights.updateLifecycle({ insightId, action, actionTakenText? })` — operator state-machine transitions for insights (`acknowledge` / `act` / `dismiss`). `action='act'` requires `actionTakenText`; the server returns `{ ok, insight_id, action }`. HMAC + JWT auth. Wraps the `update-insight-lifecycle` Edge Function. Backed by `UpdateInsightLifecycleRequestSchema` (discriminated on `action`) + `UpdateInsightLifecycleResponseSchema` in `src/schemas/insights.ts`; discriminated-union branch coverage in `tests/methods.test.ts`.
 
-- `client.events.manageStaffing({ ... })` — operator staffing-management surface for `app.venue_staffing`. Discriminated union: `op='insert'` adds a new open staffing row (auto-closing any prior open `(venue_id, role)` row), `op='close'` closes a specific staffing row by id, `op='close_all'` bulk-closes all open rows for a venue. HMAC + JWT auth. Wraps the `manage-venue-staffing` Edge Function. Backed by `ManageVenueStaffingRequestSchema` (discriminated on `op`) + `ManageVenueStaffingResponseSchema` in `src/schemas/events.ts`; happy-path + each-discriminated-branch coverage in `tests/methods.test.ts`.
+- `client.events.manageStaffing({ ... })` — operator staffing-management surface. Discriminated union: `op='insert'` adds a new open staffing row (closing any prior open row for the same venue and role), `op='close'` closes a specific staffing row by id, `op='close_all'` bulk-closes all open rows for a venue. HMAC + JWT auth. Wraps the `manage-venue-staffing` Edge Function. Backed by `ManageVenueStaffingRequestSchema` (discriminated on `op`) + `ManageVenueStaffingResponseSchema` in `src/schemas/events.ts`; happy-path + each-discriminated-branch coverage in `tests/methods.test.ts`.
 
-- `client.events.managePhase({ ... })` — operator event-phase-management surface for `events.event_phases`. Discriminated union: `op='started'` opens a new phase (validates `phase_name` against the `events.phase_taxonomies` catalog for the event's sport; auto-closes any prior open phase for the event), `op='ended'` closes the current open phase, `op='get_taxonomies'` returns the allowed phase names + sort order for a given sport so the operator-console dropdown can populate. HMAC + JWT auth. Wraps the `manage-event-phases` Edge Function. Backed by `ManageEventPhasesRequestSchema` (discriminated on `op`) + `ManageEventPhasesResponseSchema` in `src/schemas/events.ts`; happy-path + each-discriminated-branch coverage in `tests/methods.test.ts`.
+- `client.events.managePhase({ ... })` — operator event-phase-management surface. Discriminated union: `op='started'` opens a new phase (validates `phase_name` against the phase catalog for the event's sport; auto-closes any prior open phase for the event), `op='ended'` closes the current open phase, `op='get_taxonomies'` returns the allowed phase names + sort order for a given sport so an operator console can populate a phase picker. HMAC + JWT auth. Wraps the `manage-event-phases` Edge Function. Backed by `ManageEventPhasesRequestSchema` (discriminated on `op`) + `ManageEventPhasesResponseSchema` in `src/schemas/events.ts`; happy-path + each-discriminated-branch coverage in `tests/methods.test.ts`.
 
-These four methods + their EFs are the operator console's write surface for the ML platform's insight + staffing + event-phase flows. The corresponding read paths (Retool widget queries via `public.get_*` SECURITY DEFINER functions) live on the server side and are not exposed via the SDK — operator reads go straight from Retool to PostgREST as the `authenticated` role.
+These four methods are the operator console's write surface for insights, staffing and event phases. The matching reads are not part of the SDK.
 
 ### Added
 

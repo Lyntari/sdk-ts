@@ -13,9 +13,9 @@
  *      coordinates})` — every successful tick, no SDK-side de-dupe (the
  *      coordinate fields change every tick anyway, and React-style
  *      consumers de-dupe via setState's referential-equality default).
- *   3. If `inStadium === true`: POST `location-update` so the server-side
- *      proximity-notification cron's spatial gate sees a recent
- *      `app.user_locations` row. Errors there surface via `onError` but do
+ *   3. If `inStadium === true`: POST `location-update` so the server has a
+ *      recent location for proximity notifications. Errors there surface via
+ *      `onError` but do
  *      NOT roll back the `onStateChange` emit — state is "atomic" with the
  *      `nearby-venues` result; the `update` POST is a downstream side
  *      effect.

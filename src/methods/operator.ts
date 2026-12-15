@@ -1,12 +1,12 @@
 /**
- * Operator server-to-server SDK methods (cluster #89, §36.2; extended by
- * clusters #83/#84 coverage reads and #85 venue onboarding + ingestion).
+ * Operator server-to-server SDK methods: API-key management, insights and
+ * recommendations reads, coverage reads, what-if, and venue onboarding.
  *
  *   - `manageApiKeys` → `manage-api-keys` EF (HMAC + operator JWT) — issue /
  *     rotate / revoke the org's own partner API keys. The raw key is returned
  *     once on issue/rotate.
  *   - `insights` / `recommendations` → `operator-insights` /
- *     `operator-recommendations` EFs — read the org's persona-packaged insights
+ *     `operator-recommendations` EFs — read the org's insights
  *     and staffing recommendations, authenticated by a per-partner API key (not
  *     the consumer HMAC key). The key is bound to one org server-side.
  *
@@ -48,7 +48,7 @@ export interface OperatorMethods {
   manageApiKeys(input: ManageApiKeyRequest): Promise<ManageApiKeyResponse>;
 
   /**
-   * `operator-insights` — the org's persona-packaged insights. Authenticated by
+   * `operator-insights` — the org's insights. Authenticated by
    * a partner API key (first arg). A `target_org` that isn't the key's own org
    * is rejected with `org_access_denied`.
    */
@@ -78,7 +78,7 @@ export interface OperatorMethods {
   sensorCoverage(partnerApiKey: string, input?: OperatorSensorCoverageRequest): Promise<OperatorSensorCoverageResponse>;
 
   /**
-   * `operator-external-feed-coverage` — the org's Tier-2 external-detector feed
+   * `operator-external-feed-coverage` — the org's external-detector feed
    * coverage: which feeds (screening / acoustic / drone / fire / medical /
    * camera-CV) cover which zones, their coverage confidence, and each feed's
    * freshness (`last_signal_at` + `is_stale`). Authenticated by a partner API key
@@ -90,8 +90,7 @@ export interface OperatorMethods {
    * `operator-what-if` — a bounded, guarded scenario projection for a venue.
    * The caller supplies a small parameter set (`attendance`, `closed_zones`,
    * `event_phase`, `service_rate_multiplier`) and gets back projected wait /
-   * congestion tier / staffing need. NOT a live simulation — the server answers
-   * from a deterministic surrogate, and out-of-range parameters are rejected.
+   * congestion tier / staffing need. Out-of-range parameters are rejected.
    * Authenticated by a partner API key (first arg); a `target_org` that isn't
    * the key's own org is rejected. Rate-limited server-side.
    */
@@ -132,7 +131,7 @@ export interface OperatorMethods {
       : never,
   ): Promise<OperatorOnboardResponse>;
 
-  /** `operator-onboard` (`register_external_source`) — register a Tier-2 external feed for a venue. */
+  /** `operator-onboard` (`register_external_source`) — register an external detector feed for a venue. */
   registerExternalSource(
     partnerApiKey: string,
     input: Omit<Extract<OperatorOnboardRequest, { action: 'register_external_source' }>, 'action'>,

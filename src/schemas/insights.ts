@@ -3,8 +3,8 @@
  *   - `record-insight-feedback` (POST, HMAC + JWT) — operator 👍/👎 with reason code
  *   - `update-insight-lifecycle` (POST, HMAC + JWT) — acknowledge / act / dismiss
  *
- * Both are operator-facing EFs called from Retool (and any other future operator
- * console). The operator user is derived from the authenticated session; the
+ * Both are operator-facing EFs, called from an operator console. The operator
+ * user is derived from the authenticated session; the
  * SDK caller doesn't supply it.
  */
 

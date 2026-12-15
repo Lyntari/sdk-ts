@@ -64,8 +64,8 @@ export interface LocationMethods {
    * Create a stateful in-stadium tracker. Polls `nearby-venues` on a
    * configurable interval, derives stadium presence from the server's
    * `current_stadium_id` row field, emits state via `onStateChange`, and
-   * POSTs `location-update` when the user is in a stadium (which unblocks
-   * the server-side notification cron's spatial gate).
+   * POSTs `location-update` when the user is in a stadium (so the server has
+   * a recent location for proximity notifications).
    *
    * See `LocationTrackerOptions` for the option set and `LocationTracker`
    * for the returned lifecycle surface (`start`, `stop`, `forceTick`,

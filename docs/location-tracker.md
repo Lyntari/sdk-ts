@@ -2,7 +2,7 @@
 
 **Audience:** partner clients integrating with the Lyntari backend that wish
 to track whether the authenticated user is inside a stadium polygon and
-keep the server informed so notification cron jobs can target them.
+keep the server informed so proximity notifications can reach them.
 **Pair with:** [`openapi.yaml`](../openapi.yaml) (the `nearby-venues` and
 `location-update` endpoints).
 
@@ -208,7 +208,7 @@ sees the UI.
 | Value | Tradeoff |
 | --- | --- |
 | Lower (e.g., 10s) | Faster response to state transitions; proportionally higher EF call rate. |
-| Default (30s) | Matches the OS-level GPS cadence in low-accuracy mode and fits comfortably inside the server's 5-minute notification cron window. |
+| Default (30s) | Matches the OS-level GPS cadence in low-accuracy mode and keeps the server's view of the user fresh enough for proximity notifications. |
 | Higher (e.g., 60s) | Lower load; presence transitions take longer to observe. Acceptable for low-stakes presence indicators. |
 
 Don't drop below ~5s — `nearby-venues` isn't per-client rate-limited

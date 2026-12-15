@@ -1,5 +1,5 @@
 /**
- * Consent-flow EF schemas — 2 endpoints (cluster #65, mandate §4.13):
+ * Consent-flow EF schemas — 2 endpoints:
  *   - `consent-get` (POST, HMAC + JWT, empty body) — read the user's consent map
  *   - `consent-set` (POST, HMAC + JWT, idempotency) — grant / one-tap revoke one consent
  *
@@ -14,16 +14,14 @@ import { z } from 'zod';
 // === shared shapes ========================================================
 
 /**
- * Allowed consent types. Public wire contract — expandable server-side via the
- * `app.user_consent` CHECK constraint; the SDK pins the current set (a server
- * widening is a deliberate SDK bump).
+ * Allowed consent types. Public wire contract — the server may add types; the
+ * SDK pins the current set (a server widening is a deliberate SDK bump).
  *
  * - `notifications` — push / in-app notification delivery
  * - `personalization` — ABO personalized recommendations (the gate the
  *   recommendations surface checks)
  * - `profile_vectors` — pseudonymous behavioral profile-vector retention
- * - `cross_venue` — profile portability across venues (also mirrored to the
- *   cross-venue portability flag server-side)
+ * - `cross_venue` — profile portability across venues
  */
 export const ConsentTypeSchema = z.enum([
   'notifications',

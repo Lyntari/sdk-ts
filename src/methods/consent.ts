@@ -1,5 +1,5 @@
 /**
- * Consent-flow SDK methods — 2 endpoints (cluster #65, mandate §4.13).
+ * Consent-flow SDK methods — 2 endpoints.
  *
  *   - `get` → consent-get EF — read the user's consent map.
  *   - `set` → consent-set EF — grant (`granted: true`) or one-tap revoke

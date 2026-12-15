@@ -4,7 +4,7 @@
  *   - `recordFeedback` → record-insight-feedback EF
  *   - `updateLifecycle` → update-insight-lifecycle EF
  *
- * Both are operator-facing (Retool calls these from the insights dashboard).
+ * Both are operator-facing (called from an operator console).
  * Both require HMAC + JWT; the operator user is derived from the
  * authenticated session — caller doesn't supply it.
  */
