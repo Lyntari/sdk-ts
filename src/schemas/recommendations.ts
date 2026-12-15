@@ -1,27 +1,22 @@
 /**
- * Recommendations EF schema — 1 endpoint (cluster #65, mandate §4.13):
+ * Recommendations EF schema — 1 endpoint:
  *   - `recommendations` (POST, HMAC + JWT) — personalized ABO recommendations
- *     for a venue, gated by the two-level ABO gate + personalization consent +
- *     the #69 no-minors gate.
+ *     for a venue, available when the user is eligible and has granted
+ *     personalization consent.
  *
- * **Backend/API-ready, not a live product.** Pre-funding (before the #67 consumer
- * recommender ships), `items` is `[]` and `abo_eligibility.enabled` reflects the
- * gate — an honest empty payload, not an error. The shape is the funded-exposure
- * seam.
+ * When recommendations aren't available for the caller, `items` is `[]` and
+ * `abo_eligibility` says why — an honest empty payload, not an error.
  *
- * **SDK boundary:** `items` are opaque ranked entries (interpreted per
- * `recommendation_type`); `explanation_token` is an opaque server-issued token
- * that maps to canned operator copy server-side — no model names, feature names,
- * thresholds, or internal identifiers cross this contract.
+ * `items` are opaque ranked entries (interpreted per `recommendation_type`);
+ * `explanation_token` is an opaque server-issued token.
  */
 
 import { z } from 'zod';
 import { UuidSchema } from './_common.js';
 
 /**
- * ABO eligibility block. `enabled` is the effective gate (org `abo_enabled` AND
- * user `abo_user_eligible` AND personalization consent AND not minor-suppressed).
- * `reason` names the first failing gate when disabled
+ * ABO eligibility block. `enabled` says whether recommendations are available
+ * to this user. `reason` says why not when disabled
  * (`org_disabled` | `user_ineligible` | `no_consent` | `cohort_gate`), `null`
  * when enabled.
  */
@@ -41,7 +36,7 @@ export const GetRecommendationsRequestSchema = z.object({
 });
 
 /**
- * Recommendations response — the V2 §4.6 recommendation payload + the ABO
+ * Recommendations response — the recommendation payload + the ABO
  * eligibility block. When `abo_eligibility.enabled` is `false` (or no recs yet),
  * `items` is `[]` and the recommendation fields are `null`.
  *

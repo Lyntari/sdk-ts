@@ -182,11 +182,11 @@ export const AuthLogoutResponseSchema = z.object({
 export type AuthLogoutRequest = z.infer<typeof AuthLogoutRequestSchema>;
 export type AuthLogoutResponse = z.infer<typeof AuthLogoutResponseSchema>;
 
-// === reset-password (token flow — cluster #89 Backend-008) ================
+// === reset-password (token flow) ===========================================
 
 /**
  * Reset a password with a single-use, expiring token obtained via
- * `request-password-reset` and delivered out-of-band. Replaces the pre-#89
+ * `request-password-reset` and delivered out-of-band. Replaces the earlier
  * HMAC-only `{email, new_password}` shape, which let any holder of the shared
  * API key set a new password for any account. `new_password` follows
  * `PasswordSchema` (min length + common-password blocklist).
@@ -203,7 +203,7 @@ export const ResetPasswordResponseSchema = z.object({
 export type ResetPasswordRequest = z.infer<typeof ResetPasswordRequestSchema>;
 export type ResetPasswordResponse = z.infer<typeof ResetPasswordResponseSchema>;
 
-// === request-password-reset (cluster #89) =================================
+// === request-password-reset ===============================================
 
 /**
  * Begin the forgot-password flow. Returns the same 200 shape whether or not the
@@ -221,7 +221,7 @@ export const RequestPasswordResetResponseSchema = z.object({
 export type RequestPasswordResetRequest = z.infer<typeof RequestPasswordResetRequestSchema>;
 export type RequestPasswordResetResponse = z.infer<typeof RequestPasswordResetResponseSchema>;
 
-// === change-password (authenticated — cluster #89) ========================
+// === change-password (authenticated) ======================================
 
 /**
  * Change the authenticated user's password. HMAC + JWT — the user is derived

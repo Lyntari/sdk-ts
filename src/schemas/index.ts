@@ -361,7 +361,7 @@ export const efRegistry: readonly EfRegistryEntry[] = [
     responseSchema: Events.ManageEventPhasesResponseSchema,
   },
 
-  // --- consent + recommendations (3; consumer-facing, cluster #65) -------
+  // --- consent + recommendations (3; consumer-facing) -------------------
   {
     slug: 'consent-get',
     method: 'POST',
@@ -390,7 +390,7 @@ export const efRegistry: readonly EfRegistryEntry[] = [
     responseSchema: Recommendations.GetRecommendationsResponseSchema,
   },
 
-  // --- privacy / DSR (1; consumer-facing, cluster #79) -------------------
+  // --- privacy / DSR (1; consumer-facing) -------------------------------
   {
     slug: 'dsr',
     method: 'POST',
@@ -401,7 +401,7 @@ export const efRegistry: readonly EfRegistryEntry[] = [
     responseSchema: Dsr.SubmitDsrResponseSchema,
   },
 
-  // --- operator S2S surface (3; cluster #89, §36.2) ----------------------
+  // --- operator S2S surface (3) -----------------------------------------
   {
     slug: 'operator-insights',
     method: 'POST',
@@ -457,7 +457,7 @@ export const efRegistry: readonly EfRegistryEntry[] = [
     responseSchema: Operator.OperatorExternalFeedCoverageResponseSchema,
   },
 
-  // --- venue onboarding + ingestion (3; cluster #85, §4.12) --------------
+  // --- venue onboarding + ingestion (3) ---------------------------------
   {
     slug: 'operator-what-if',
     method: 'POST',

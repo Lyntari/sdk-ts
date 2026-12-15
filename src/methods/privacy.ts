@@ -1,5 +1,5 @@
 /**
- * Privacy SDK methods — 1 endpoint (cluster #79).
+ * Privacy SDK methods — 1 endpoint.
  *
  *   - `submitDsr` → `dsr` EF — submit a data-subject request (access / deletion
  *     / portability) against the authenticated subject's own data.

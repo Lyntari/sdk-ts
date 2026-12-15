@@ -72,8 +72,8 @@ export type ManageVenueStaffingResponse = z.infer<typeof ManageVenueStaffingResp
  * - `ended` — close the most recent open `(event_id, phase_name)` row.
  *   Server raises if no open row.
  * - `get_taxonomies` — read-only: returns the catalog of phases for a sport
- *   (e.g., NFL = pre_game, Q1, Q2, halftime, Q3, Q4, OT, post). Used by
- *   Retool to populate the phase-picker dropdown.
+ *   (e.g., NFL = pre_game, Q1, Q2, halftime, Q3, Q4, OT, post), for example
+ *   to populate a phase picker.
  */
 export const ManageEventPhasesRequestSchema = z.discriminatedUnion('action', [
   z.object({

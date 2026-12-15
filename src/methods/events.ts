@@ -4,7 +4,7 @@
  *   - `manageStaffing` → manage-venue-staffing EF (action: insert/close/close_all)
  *   - `managePhase` → manage-event-phases EF (action: started/ended/get_taxonomies)
  *
- * Both are operator-facing (Retool calls these from the staffing/phases dashboard).
+ * Both are operator-facing (called from an operator console).
  * Both require HMAC + JWT. Multi-action via discriminated union — the caller
  * passes `{action: 'insert', ...args}` and TypeScript narrows the required
  * args from the union member.

@@ -4,6 +4,14 @@ Official Lyntari API SDK — typed methods, runtime validation, HMAC-signed tran
 
 > **Pre-1.0 — pin exact versions in production until 1.0.** Minor-version updates may include breaking changes.
 
+## Install
+
+```bash
+npm install --save-exact @lyntari/sdk
+```
+
+Lyntari provides your API base URL and credentials at integration. Releases are published from this repository's GitHub Actions workflow with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), so you can check which commit and workflow built each version.
+
 ## Quickstart — caller-managed mode
 
 Best for partner integrations, scripts, Node consumers, tests.
@@ -12,7 +20,7 @@ Best for partner integrations, scripts, Node consumers, tests.
 import { createLyntariClient } from '@lyntari/sdk';
 
 const client = createLyntariClient({
-  baseUrl: 'https://<project>.supabase.co/functions/v1',
+  baseUrl: process.env.LYNTARI_BASE_URL!,
   apiKey: process.env.LYNTARI_API_KEY!,
   hmacSecret: process.env.LYNTARI_HMAC_KEY!,
 });
@@ -70,6 +78,31 @@ In managed-lifecycle mode the SDK owns:
 - Discriminated `AuthEvent` surface distinguishing `tokenRefreshed` / `authExpired` / `authError`.
 
 Use `InMemoryStorage` in tests or Node consumers; bring your own adapter implementing `TokenStorage` for other platforms (browser `localStorage`, encrypted filesystem, etc.).
+
+## Partner (server-to-server) methods
+
+`client.operator.*` is for an organization's own back-end systems. Most of these methods authenticate with a **partner API key**, passed as the first argument. It is a separate credential from the client's `apiKey`, and it is bound to one organization: a `target_org` other than the key's own org is rejected with `org_access_denied`. Keep partner keys on your servers; never ship them in a mobile or browser app.
+
+```ts
+const client = createLyntariClient({ baseUrl, apiKey, hmacSecret });
+const partnerKey = process.env.LYNTARI_PARTNER_API_KEY!;
+
+const insights = await client.operator.insights(partnerKey, { limit: 20 });
+const coverage = await client.operator.sensorCoverage(partnerKey);
+```
+
+| Method | What it does |
+| --- | --- |
+| `insights` | The organization's insights. |
+| `recommendations` | The organization's staffing recommendations. |
+| `auditLog` | The organization's security-event audit log, filterable by category and time range. |
+| `sensorCoverage` | Crowd-sensor coverage per source, with freshness. |
+| `externalFeedCoverage` | External detector feed coverage, with freshness. |
+| `whatIf` | A bounded what-if projection for a venue: projected wait, congestion tier and staffing need. |
+| `connectPos` | A hosted link for connecting a venue's point-of-sale system through a supported aggregator. |
+| `onboard`, `venueConfig`, `registerSensorSource`, `registerExternalSource`, `submitIngestMapping` | Read and update a venue's onboarding configuration. |
+
+`client.operator.manageApiKeys(...)` issues, rotates and revokes the organization's partner keys. It uses the signed client credentials plus an operator session token (set with `client.setAccessToken`) instead of a partner key, and returns a new raw key only once.
 
 ## OneSignal push subscriptions
 
@@ -188,7 +221,7 @@ Deep-dive in [`docs/location-tracker.md`](./docs/location-tracker.md).
 | `409 visit_race_conflict` + `retry_safe: true` | Brief backoff, retry the same request. |
 | `401 expired_jwt` + Auth lifecycle wired | Refresh the access token and retry once. |
 
-See `src/index.ts` for the full client surface and [`openapi.yaml`](./openapi.yaml) for the machine-readable API contract.
+Every method is documented in the bundled type definitions (your editor shows them on hover), and [`openapi.yaml`](./openapi.yaml), shipped with the package, is the machine-readable API contract.
 
 ## Integration workflows
 
