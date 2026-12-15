@@ -4,6 +4,34 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 > **Versioning convention (cluster #42, 2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
 
+## v0.3.0 - first npm release since v0.2.4: operator coverage, what-if and onboarding surface
+
+**Read this first if you are upgrading from v0.2.4.** v0.2.5, v0.2.6 and v0.2.7 (below) were written up but never published to npm. v0.3.0 is the first release that ships them, so upgrading from v0.2.4 picks up everything in those three sections plus the additions here. The version is a minor bump, not a patch, because v0.2.6 contains a **breaking change**: `client.auth.resetPassword` now takes a single-use `token` (from `client.auth.requestPasswordReset`) instead of `{ email, new_password }`. See v0.2.6.
+
+### Added (operator server-to-server surface)
+
+All of these authenticate with a per-partner API key (first argument), the same auth mode as `operator.insights` / `operator.recommendations`. A `target_org` that isn't the key's own org is rejected with `org_access_denied`.
+
+- `client.operator.sensorCoverage(partnerApiKey, { target_org? })` — the org's whole-crowd sensor coverage per source (`ticket_scan`, `turnstile`, `access_control`, `wifi_probe`, `app_signal`), with a coverage confidence and per-source freshness (`last_reading_at`, `is_stale`). Wraps the `operator-sensor-coverage` Edge Function.
+- `client.operator.externalFeedCoverage(partnerApiKey, { target_org? })` — the org's Tier-2 external-detector feed coverage (`screening`, `acoustic`, `drone`, `fire`, `medical`, `camera_cv`), with a coverage confidence and per-feed freshness (`last_signal_at`, `is_stale`). Wraps `operator-external-feed-coverage`.
+- `client.operator.whatIf(partnerApiKey, { venue_id, scenario, target_org? })` — a bounded scenario projection for a venue: give attendance, closed zones, event phase and a service-rate multiplier; get back projected wait, congestion tier and staffing need. It answers from a deterministic server-side model, not a live simulation; out-of-range parameters are rejected, and it is rate-limited. Wraps `operator-what-if`.
+- `client.operator.connectPos(partnerApiKey, { venue_id, aggregator, target_org? })` — begin POS onboarding for a venue. Returns the aggregator's hosted connect-widget URL (`aggregator` is `omnivore`, `olo` or `rutter`); the venue admin authorizes their POS inside the aggregator, which holds the POS credentials. Wraps `pos-connect`.
+- `client.operator.onboard(partnerApiKey, { action, ... })` — per-venue onboarding configuration, dispatched by `action`, with convenience wrappers:
+  - `venueConfig(partnerApiKey, { venue_id })` — read the venue's onboarding config (sensors, feeds, POS connection, mappings, status);
+  - `registerSensorSource(...)` — register a whole-crowd sensor source;
+  - `registerExternalSource(...)` — register a Tier-2 external feed;
+  - `submitIngestMapping(...)` — submit a declarative raw-export → canonical-stream ingest mapping.
+
+  Wraps `operator-onboard`.
+
+Backed by the new `Operator*` / `PosConnect*` schemas in `src/schemas/operator.ts`, with method tests in `tests/methods.test.ts`. `openapi.yaml` covers all of them (49 paths).
+
+### Changed (release tooling; no effect on SDK behavior)
+
+- Releases now publish through **npm trusted publishing** instead of a stored `NPM_TOKEN` secret. `publish.yml` gets `id-token: write`, runs on Node 24 (trusted publishing needs npm 11.5.1+ on Node 22.14.0+, checked by `scripts/check-npm-trusted-publishing.mjs`), and no longer caches dependencies. Each published version now carries an npm provenance attestation that links the tarball to the commit and workflow run that built it.
+- CI runs on Node 20 and Node 24, so a pull request proves the tests pass on the runtime the release is built with.
+- The deployed-fleet manifest drops `refresh-demo-data`, which was retired. The manifest is build-time only and not part of the package.
+
 ## v0.2.7 - operator audit-log surface
 
 ### Added (operator server-to-server surface)

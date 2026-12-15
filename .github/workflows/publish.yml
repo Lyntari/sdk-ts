@@ -1,9 +1,15 @@
 name: Publish
 
-# Publish-on-tag. Fires on `v*` tags and publishes to npm using the
-# repo's `NPM_TOKEN` secret. Release dates live in git tags + the npm
-# package metadata; the CHANGELOG no longer carries date stamps per the
-# cluster #42 convention retirement (2026-05-27).
+# Publish-on-tag. Fires on `v*` tags and publishes to npm through npm
+# trusted publishing (OIDC): npm trusts this repo + this workflow file, and
+# each run gets a short-lived publish credential. No npm token is stored in
+# GitHub. npm attaches a provenance attestation (which commit and workflow
+# built the tarball) automatically. The trusted publisher is configured on
+# npmjs.com under @lyntari/sdk → Settings → Trusted publishing, with
+# workflow filename `publish.yml` — renaming this file breaks publishing.
+# Release dates live in git tags + the npm package metadata; the CHANGELOG
+# no longer carries date stamps per the cluster #42 convention retirement
+# (2026-05-27).
 
 on:
   push:
@@ -11,7 +17,8 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: write   # gh release create
+  id-token: write   # npm trusted publishing (OIDC)
 
 jobs:
   publish:
@@ -20,12 +27,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Node 24 ships an npm new enough for trusted publishing. No dependency
+      # cache in release builds (npm's guidance for trusted publishing).
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Check npm supports trusted publishing
+        run: node scripts/check-npm-trusted-publishing.mjs
 
       - name: Install dependencies
         run: npm ci
@@ -49,8 +60,6 @@ jobs:
 
       - name: Publish to npm
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub Release
         env:

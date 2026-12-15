@@ -17,7 +17,14 @@ jobs:
     # actions/checkout and actions/setup-node ship a Node-22 runtime
     # successor (likely v5). Same TODO applies to publish.yml and
     # openapi-drift.yml. Non-blocking today.
+    #
+    # Node 20 is the long-standing CI runtime; Node 24 is what publish.yml
+    # releases on (npm trusted publishing needs it), so a pull request proves
+    # the tests pass there before a release tag is pushed.
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: ['20', '24']
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,8 +32,12 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: ${{ matrix.node-version }}
           cache: 'npm'
+
+      - name: Check npm supports trusted publishing
+        if: matrix.node-version == '24'
+        run: node scripts/check-npm-trusted-publishing.mjs
 
       - name: Install dependencies
         run: npm ci
