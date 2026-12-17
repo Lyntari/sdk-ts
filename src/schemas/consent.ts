@@ -22,12 +22,16 @@ import { z } from 'zod';
  *   recommendations surface checks)
  * - `profile_vectors` — pseudonymous behavioral profile-vector retention
  * - `cross_venue` — profile portability across venues
+ * - `age_18plus` — the user has confirmed they are 18 or over. Send only the
+ *   answer, never a birth date. It can go from granted to not granted, never
+ *   back: granting it again then returns 409 `age_answer_final`.
  */
 export const ConsentTypeSchema = z.enum([
   'notifications',
   'personalization',
   'profile_vectors',
   'cross_venue',
+  'age_18plus',
 ]);
 
 /** One consent record's state. Timestamps are ISO-8601 (nullable). */
