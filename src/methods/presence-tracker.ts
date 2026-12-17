@@ -15,9 +15,11 @@
  *   - The old token is closed before the new one is used, and the new one says
  *     how long the phone has been in its zone. A change is never counted as
  *     two people or as a new arrival.
- *   - Passes are fetched ahead of time, at a random moment. The signed-in
- *     request for passes and an anonymous report are always seconds apart, so
- *     they can't be paired up by when they were sent.
+ *   - No report may follow from something the account does at that moment, or
+ *     the two could be paired up by when they were sent. Passes are fetched
+ *     ahead of time, at a random moment and seconds away from any report. After
+ *     `start()`, or when the phone wakes up, an app often signs in, so the
+ *     first report waits a random while. `forget()` says nothing to the server.
  *   - Used tokens stay on the phone for a day so `eraseHistory()` can delete
  *     what they did. After that nobody can tell which tokens were one phone.
  *
@@ -82,7 +84,10 @@ export interface PresenceTrackerOptions {
 }
 
 export interface PresenceTracker {
-  /** Start polling, with an immediate tick. No-op if already running. */
+  /**
+   * Start polling. The first tick is immediate, but inside a stadium the first
+   * report follows 5 to 20 seconds later. No-op if already running.
+   */
   start(): void;
   /** Stop polling and tell the server this phone has left. */
   stop(): Promise<void>;
@@ -96,7 +101,11 @@ export interface PresenceTracker {
    * share nothing more.
    */
   eraseHistory(): Promise<{ erased: number; failed: number }>;
-  /** Forget every token and pass on this phone. Use it when signing out. */
+  /**
+   * Stop, and forget every token and pass on this phone. Use it when signing
+   * out, instead of `stop()`: the server isn't told, because "someone left"
+   * right after a sign-out would say who. It notices the silence by itself.
+   */
   forget(): Promise<void>;
 }
 
@@ -139,6 +148,8 @@ const BOUNDARIES_RETRY = 10 * MINUTE;
 const MAX_BEACONS = 8;
 /** Between an anonymous report and a signed-in request for passes. */
 const APART = 5_000;
+/** The longest wait before a first report. */
+const LONGEST_HOLD = 20_000;
 
 export function createPresenceTrackerImpl(
   api: Pick<PresenceMethods, 'getPasses' | 'report'> & {
@@ -252,6 +263,14 @@ export function createPresenceTrackerImpl(
     return stadiums;
   };
 
+  /** Report nothing for a random while. */
+  const hold = (): void => {
+    const wait = between(APART, LONGEST_HOLD);
+    holdUntil = Date.now() + wait;
+    if (wakeUp) clearTimeout(wakeUp);
+    wakeUp = running ? setTimeout(() => void tick(), wait + 50) : null;
+  };
+
   const getMorePasses = async (memory: Saved, now: number): Promise<void> => {
     const current = Math.floor(now / PERIOD_MS);
     const have = new Set(memory.passes.filter((p) => !p.done).map((p) => p.period));
@@ -324,7 +343,7 @@ export function createPresenceTrackerImpl(
       inStadium: false, currentStadiumId: null, zoneId: null, zoneName: null,
       nearbyVenues: [], beacons: [], coordinates, sharing: 'outside',
     });
-    if (memory.visit && memory.visit.open !== null) {
+    if (memory.visit && memory.visit.open !== null && now >= holdUntil) {
       await close(memory, 'left');
       await save(now);
     }
@@ -346,12 +365,7 @@ export function createPresenceTrackerImpl(
     if (!memory.passes.some((p) => !p.done && p.period >= Math.floor(now / PERIOD_MS)) && now >= passesBlockedUntil) {
       await getMorePasses(memory, now);
       if (now < reportsBlockedUntil) return show('unavailable');
-      if (now >= passesBlockedUntil) {
-        const wait = between(APART, 30_000);
-        holdUntil = Date.now() + wait;
-        if (wakeUp) clearTimeout(wakeUp);
-        if (running) wakeUp = setTimeout(() => void tick(), wait + 50);
-      }
+      if (now >= passesBlockedUntil) hold();
     }
     if (now < holdUntil) return show('waiting');
 
@@ -462,26 +476,34 @@ export function createPresenceTrackerImpl(
   };
 
   const tick = (): Promise<void> => {
+    // The phone was asleep. The app may be signing in again right now.
+    if (running && lastTick && Date.now() - lastTick > 3 * pollMs) hold();
     lastTick = Date.now();
     return (ticking ??= inTurn(runTick).finally(() => {
       ticking = null;
     }));
   };
 
+  const halt = (): void => {
+    running = false;
+    if (interval) clearInterval(interval);
+    if (wakeUp) clearTimeout(wakeUp);
+    if (refill) clearTimeout(refill);
+    interval = wakeUp = refill = null;
+  };
+
   return {
     start(): void {
       if (running) return;
       running = true;
+      lastTick = 0;
+      hold();
       void tick();
       interval = setInterval(() => void tick(), pollMs);
     },
 
     stop(): Promise<void> {
-      running = false;
-      if (interval) clearInterval(interval);
-      if (wakeUp) clearTimeout(wakeUp);
-      if (refill) clearTimeout(refill);
-      interval = wakeUp = refill = null;
+      halt();
       return inTurn(async () => {
         const memory = await load();
         if (memory.visit && memory.visit.open !== null) {
@@ -524,12 +546,14 @@ export function createPresenceTrackerImpl(
         return { erased, failed };
       }),
 
-    forget: () =>
-      inTurn(async () => {
+    forget: () => {
+      halt();
+      return inTurn(async () => {
         saved = { passes: [], visit: null };
         nearby = [];
-        passesBlockedUntil = reportsBlockedUntil = holdUntil = quietUntil = 0;
+        passesBlockedUntil = reportsBlockedUntil = quietUntil = 0;
         await options.storage.remove(STORAGE_KEY);
-      }),
+      });
+    },
   };
 }
