@@ -41,6 +41,8 @@ On every tick (30 seconds by default) the tracker:
 - changes token when it's time, closes the old one first, and tells the server how long the phone has been in its zone, so a change is never counted as a new arrival;
 - fetches passes ahead of time, at a random moment, never next to a report.
 
+After `start()`, or when the phone wakes up, the first report waits 5 to 20 seconds. Apps tend to sign in at those moments, and a report right behind a sign-in could be paired with it.
+
 ### State
 
 | Field | Meaning |
@@ -67,8 +69,10 @@ getBeacons: () => visibleBeacons.map((b) => ({ beacon_uuid: b.uuid, major: b.maj
 ```ts
 await tracker.stop(); // tells the server this phone has left
 const { erased, failed } = await tracker.eraseHistory(); // deletes what it reported in the last day
-await tracker.forget(); // on sign-out: removes every token and pass from the phone
+await tracker.forget(); // on sign-out, without stop(): stops and removes every token and pass from the phone
 ```
+
+`forget()` doesn't tell the server. "Someone left" in the same second as a sign-out would say who, and the server notices a silent phone by itself.
 
 `eraseHistory()` works because the phone keeps its used tokens for a day. After that they're gone, and nobody can tell which tokens were one phone. Call it before `forget()` when the user deletes their account.
 
@@ -78,6 +82,7 @@ await tracker.forget(); // on sign-out: removes every token and pass from the ph
 - **Use secure storage.** Whoever holds the passes could pose as that phone until they run out.
 - **Keep the position out of everything else.** Analytics, crash reports and push tools can send it with an identity of their own.
 - **Decide on suggestions on the phone.** The state has what's needed for "a stand near you has a short wait". Asking the server would tie the position to the user again.
+- **Don't make signed-in calls from `onStateChange`.** They would follow each report by a moment and could be paired with it. Load settings when the app starts, or at a random time.
 
 ## What it doesn't hide
 

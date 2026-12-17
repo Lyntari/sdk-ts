@@ -319,16 +319,61 @@ describe('presence tracker', { timeout: 60_000 }, () => {
     tracker.start();
     await run(2 * MINUTE);
     const before = server.reports('here').at(-1)!.body.token;
+    const reports = server.reports('here').length;
     const requests = server.calls('presence-passes').length;
     launch++;
     client = createLyntariClient({ baseUrl: 'https://example.test/functions/v1', apiKey: 'pk', hmacSecret: 'sk' });
     client.setAccessToken('the-sign-in');
     tracker = make();
     tracker.start();
-    await run(1_000);
+    await run(25_000);
+    expect(server.reports('here').length).toBeGreaterThan(reports);
     expect(server.reports('here').at(-1)!.body.token).toBe(before);
     expect(server.calls('presence-passes')).toHaveLength(requests);
     expect(server.open.size).toBe(1);
+  });
+
+  it.each([0, 0.5, 0.999])('waits a random while after each start, so the report does not follow a sign-in (random %s)', async (random) => {
+    tracker.start();
+    await run(2 * MINUTE);
+    await finish(tracker.stop());
+    vi.spyOn(Math, 'random').mockReturnValue(random);
+    const before = server.reports('here').length;
+    const started = Date.now();
+    tracker.start();
+    await run(4_900);
+    expect(server.reports('here')).toHaveLength(before);
+    expect(last().sharing).toBe('waiting');
+    await run(16_000);
+    const wait = server.reports('here')[before]!.at - started;
+    expect(wait).toBeGreaterThanOrEqual(5_000);
+    expect(wait).toBeLessThan(20_500);
+  });
+
+  it('waits again when the phone wakes up', async () => {
+    tracker.start();
+    await run(5 * MINUTE);
+    const before = server.reports().length;
+    const woke = Date.now() + 5 * MINUTE;
+    vi.setSystemTime(woke);
+    await run(60_000);
+    expect(server.reports()[before]!.at - woke).toBeGreaterThanOrEqual(5_000);
+    expect(last().sharing).toBe('on');
+  });
+
+  it('forget() stops without a word to the server', async () => {
+    tracker.start();
+    await run(2 * MINUTE);
+    expect(server.open.size).toBe(1);
+    const sent = server.sent.length;
+    await finish(tracker.forget());
+    await run(10 * MINUTE);
+    expect(tracker.isRunning()).toBe(false);
+    expect(server.sent).toHaveLength(sent);
+    expect(await storage.get('presence_tokens')).toBeNull();
+    // A stop() on its heels has nothing left to tell either.
+    await finish(tracker.stop());
+    expect(server.sent).toHaveLength(sent);
   });
 
   it('erases every token it used in the last day, then forgets them', async () => {
@@ -355,14 +400,6 @@ describe('presence tracker', { timeout: 60_000 }, () => {
     expect(await storage.get('presence_tokens')).toContain(token);
     await run(31 * 60 * MINUTE);
     expect(await storage.get('presence_tokens')).not.toContain(token);
-  });
-
-  it('forget() empties the storage', async () => {
-    tracker.start();
-    await run(5 * MINUTE);
-    await finish(tracker.stop());
-    await finish(tracker.forget());
-    expect(await storage.get('presence_tokens')).toBeNull();
   });
 
   it('refuses a server key the app does not know, and accepts the spare', async () => {
