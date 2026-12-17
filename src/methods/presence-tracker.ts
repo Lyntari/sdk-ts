@@ -163,6 +163,7 @@ export function createPresenceTrackerImpl(
   let passesBlockedUntil = 0;
   let reportsBlockedUntil = 0;
   let holdUntil = 0;
+  let quietUntil = 0;
 
   const between = (from: number, to: number): number => from + Math.random() * (to - from);
 
@@ -283,7 +284,9 @@ export function createPresenceTrackerImpl(
         const apart = Math.min(APART, pollMs / 3);
         if (ticking || since < apart || pollMs - since < apart) return later(pollMs);
         void inTurn(async () => {
-          if (running) await getMorePasses(await load(), Date.now());
+          if (!running) return;
+          await getMorePasses(await load(), Date.now());
+          quietUntil = Date.now() + apart;
         });
       }, between(0, longest));
     };
@@ -444,7 +447,8 @@ export function createPresenceTrackerImpl(
   };
 
   const runTick = async (): Promise<void> => {
-    if (!running) return;
+    // A forced tick just after a request for passes: the next one will do.
+    if (!running || Date.now() < quietUntil) return;
     try {
       const coordinates = await options.getCurrentPosition();
       const now = Date.now();
@@ -524,7 +528,7 @@ export function createPresenceTrackerImpl(
       inTurn(async () => {
         saved = { passes: [], visit: null };
         nearby = [];
-        passesBlockedUntil = reportsBlockedUntil = holdUntil = 0;
+        passesBlockedUntil = reportsBlockedUntil = holdUntil = quietUntil = 0;
         await options.storage.remove(STORAGE_KEY);
       }),
   };

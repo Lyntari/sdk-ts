@@ -144,7 +144,8 @@ class FakeServer {
   }
 }
 
-describe('presence tracker', () => {
+// Hours of fake time with real signatures take a few seconds each.
+describe('presence tracker', { timeout: 60_000 }, () => {
   let server: FakeServer;
   let client: LyntariClient;
   let storage: InMemoryStorage;
@@ -206,7 +207,10 @@ describe('presence tracker', () => {
     tracker.start();
     await run(5 * MINUTE);
     position = INSIDE;
+    // The app also asks for ticks of its own while the user walks.
+    const walking = setInterval(() => void tracker.forceTick(), 7_000);
     await run(5 * 60 * MINUTE);
+    clearInterval(walking);
     position = OUTSIDE;
     await run(5 * MINUTE);
     expect(server.reports('here').length).toBeGreaterThan(300);
