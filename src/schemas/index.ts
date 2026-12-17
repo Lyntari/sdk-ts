@@ -44,6 +44,7 @@ import * as Reads from './reads.js';
 import * as Insights from './insights.js';
 import * as Events from './events.js';
 import * as Consent from './consent.js';
+import * as Presence from './presence.js';
 import * as Recommendations from './recommendations.js';
 import * as Dsr from './dsr.js';
 import * as Operator from './operator.js';
@@ -59,6 +60,7 @@ export * from './reads.js';
 export * from './insights.js';
 export * from './events.js';
 export * from './consent.js';
+export * from './presence.js';
 export * from './recommendations.js';
 export * from './dsr.js';
 export * from './operator.js';
@@ -245,6 +247,26 @@ export const efRegistry: readonly EfRegistryEntry[] = [
     idempotent: false,
     requestSchema: Location.BeaconConfigRequestSchema,
     responseSchema: Location.BeaconConfigResponseSchema,
+  },
+
+  // --- anonymous presence (2) --------------------------------------------
+  {
+    slug: 'presence-passes',
+    method: 'POST',
+    path: path('presence-passes'),
+    auth: 'hmac+jwt',
+    idempotent: false,
+    requestSchema: Presence.PresencePassesRequestSchema,
+    responseSchema: Presence.PresencePassesResponseSchema,
+  },
+  {
+    slug: 'presence-update',
+    method: 'POST',
+    path: path('presence-update'),
+    auth: 'hmac',
+    idempotent: false,
+    requestSchema: Presence.PresenceUpdateRequestSchema,
+    responseSchema: Presence.PresenceUpdateResponseSchema,
   },
 
   // --- notifications (8) -------------------------------------------------

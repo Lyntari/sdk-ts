@@ -69,6 +69,11 @@ export interface PostWithHmacOptions {
    * unset in caller-managed mode.
    */
   onExpiredJwt?: () => Promise<string | null>;
+  /**
+   * Send the time in whole seconds. Used by anonymous calls: a phone's exact
+   * clock error could otherwise help tell phones apart. Default `false`.
+   */
+  wholeSeconds?: boolean;
 }
 
 interface AuthBlock {
@@ -108,6 +113,7 @@ async function dispatchSigned(
     path,
     query,
     body: opts.body,
+    ...(opts.wholeSeconds ? { timestamp: Math.floor(Date.now() / 1000) * 1000 } : {}),
   });
 
   const auth: AuthBlock = {
