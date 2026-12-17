@@ -60,6 +60,7 @@ import { createOperatorMethods, type OperatorMethods } from './methods/operator.
 import { createEventsMethods, type EventsMethods } from './methods/events.js';
 import { createInsightsMethods, type InsightsMethods } from './methods/insights.js';
 import { createLocationMethods, type LocationMethods } from './methods/location.js';
+import { createPresenceMethods, type PresenceMethods } from './methods/presence.js';
 import {
   createRecommendationsMethods,
   type RecommendationsMethods,
@@ -151,6 +152,8 @@ export interface LyntariClient {
   readonly visits: VisitsMethods;
   /** Location-flow methods: nearbyVenues, update, beaconDetection, beaconConfig. */
   readonly location: LocationMethods;
+  /** Anonymous presence: getPasses, report, and the tracker that uses both. */
+  readonly presence: PresenceMethods;
   /** Notification-flow methods: 8 methods covering subscriptions, preferences, trigger, event. */
   readonly notifications: NotificationsMethods;
   /** Insights operator-flow methods: recordFeedback + updateLifecycle. */
@@ -199,6 +202,7 @@ export function createLyntariClient(config: CreateClientConfig): LyntariClient {
 
   const rawAuth = createAuthMethods(frozenConfig, state);
   const notifications = createNotificationsMethods(frozenConfig, state);
+  const reads = createReadsMethods(frozenConfig, state);
 
   let authNamespace: ClientAuthNamespace = rawAuth;
   let pushSubscriptionsSurface: Partial<PushSubscriptionsSurface> = {};
@@ -259,10 +263,11 @@ export function createLyntariClient(config: CreateClientConfig): LyntariClient {
     auth: authNamespace,
     visits: createVisitsMethods(frozenConfig, state),
     location: createLocationMethods(frozenConfig, state),
+    presence: createPresenceMethods(frozenConfig, state, reads.stadiumGeofences),
     notifications,
     insights: createInsightsMethods(frozenConfig, state),
     events: createEventsMethods(frozenConfig, state),
-    reads: createReadsMethods(frozenConfig, state),
+    reads,
     consent: createConsentMethods(frozenConfig, state),
     recommendations: createRecommendationsMethods(frozenConfig, state),
     privacy: createPrivacyMethods(frozenConfig, state),
@@ -283,6 +288,7 @@ export type { ClientConfig, ClientState, ExpiredJwtHook } from './methods/_share
 export type { AuthMethods } from './methods/auth.js';
 export type { VisitsMethods } from './methods/visits.js';
 export type { LocationMethods } from './methods/location.js';
+export type { PresenceMethods } from './methods/presence.js';
 export type { NotificationsMethods } from './methods/notifications.js';
 export type { ReadsMethods } from './methods/reads.js';
 export type { ConsentMethods } from './methods/consent.js';
@@ -331,3 +337,11 @@ export type {
   LocationTrackerOptions,
   LocationTrackerState,
 } from './methods/location-tracker.js';
+
+// Presence tracker — anonymous positions, exposed via client.presence.createTracker
+export type {
+  PresenceSharing,
+  PresenceTracker,
+  PresenceTrackerOptions,
+  PresenceTrackerState,
+} from './methods/presence-tracker.js';

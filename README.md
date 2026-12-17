@@ -211,6 +211,10 @@ Behavior:
 
 Deep-dive in [`docs/location-tracker.md`](./docs/location-tracker.md).
 
+To share a position without tying it to the signed-in user, use
+`client.presence.createTracker(...)` instead. See
+[`docs/anonymous-presence.md`](./docs/anonymous-presence.md).
+
 ## Transport retry behaviors
 
 `postWithHMAC` retries up to once per category, max one of each per call:
@@ -228,6 +232,7 @@ Every method is documented in the bundled type definitions (your editor shows th
 End-to-end workflow guides live in [`docs/`](./docs/):
 
 - **[location-tracker.md](./docs/location-tracker.md)** — in-stadium presence polling, the `current_stadium_id` wire contract, and how the tracker plays with `nearby-venues` + `location-update`.
+- **[anonymous-presence.md](./docs/anonymous-presence.md)** — share a phone's position in a stadium without saying whose it is.
 - **[push-integration.md](./docs/push-integration.md)** — push notification subscription lifecycle, trigger contract, server-composed copy, and the `notification-event` analytics surface.
 - **[ibeacon-integration.md](./docs/ibeacon-integration.md)** — opt-in BLE iBeacon detection flow.
 

@@ -4,6 +4,22 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 > **Versioning convention (2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
 
+## v0.4.0 - anonymous presence
+
+Nothing existing changes. Apps on v0.3.0 can upgrade without edits.
+
+### Added
+
+- `client.presence.createTracker({ publicKeys, storage, getCurrentPosition, getBeacons?, onStateChange, onError?, pollIntervalMs? })` shares a phone's position inside a stadium without saying whose phone it is, and sends nothing outside one. Returns `start`, `stop`, `forceTick`, `isRunning`, `eraseHistory` and `forget`. See [`docs/anonymous-presence.md`](./docs/anonymous-presence.md).
+- `client.presence.getPasses({ passes })` has scrambled tokens signed for the signed-in user. Wraps the `presence-passes` Edge Function.
+- `client.presence.report({ token, period, key_id, pass, state, ... })` reports a position with a token and its pass. It never carries the sign-in. Wraps `presence-update`.
+- `age_18plus` consent type in `client.consent`. Passes need it.
+- Schemas and types: `Presence*`.
+
+### Packaging
+
+- The token maths uses [`@noble/curves`](https://github.com/paulmillr/noble-curves), bundled at a pinned version. The package's runtime dependencies are unchanged. Its licence is in `THIRD_PARTY_NOTICES.md`.
+
 ## v0.3.0 - first npm release since v0.2.4: operator coverage, what-if and onboarding surface
 
 **Read this first if you are upgrading from v0.2.4.** v0.2.5, v0.2.6 and v0.2.7 (below) were written up but never published to npm. v0.3.0 is the first release that ships them, so upgrading from v0.2.4 picks up everything in those three sections plus the additions here. The version is a minor bump, not a patch, because v0.2.6 contains a **breaking change**: `client.auth.resetPassword` now takes a single-use `token` (from `client.auth.requestPasswordReset`) instead of `{ email, new_password }`. See v0.2.6.

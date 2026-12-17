@@ -365,6 +365,10 @@ const TAGS_BY_DOMAIN: Array<{ slugs: string[]; tag: string }> = [
     slugs: ['nearby-venues', 'location-update', 'beacon-detection', 'beacon-config'],
   },
   {
+    tag: 'presence',
+    slugs: ['presence-passes', 'presence-update'],
+  },
+  {
     tag: 'notifications',
     slugs: [
       'save-subscription',

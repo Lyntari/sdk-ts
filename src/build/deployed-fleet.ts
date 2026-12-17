@@ -44,6 +44,9 @@ export const DEPLOYED_FLEET: readonly FleetEntry[] = [
   { slug: 'location-update', sdk: true },
   { slug: 'beacon-detection', sdk: true },
   { slug: 'beacon-config', sdk: true },
+  // --- anonymous presence (SDK) ---
+  { slug: 'presence-passes', sdk: true },
+  { slug: 'presence-update', sdk: true },
   // --- notifications (SDK) ---
   { slug: 'save-subscription', sdk: true },
   { slug: 'get-subscription-id', sdk: true },
