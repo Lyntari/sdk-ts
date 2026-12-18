@@ -655,7 +655,6 @@ components:
             format: date-time
         required:
           - id
-          - org_id
           - name
           - active
           - created_at
@@ -739,7 +738,6 @@ components:
         required:
           - venue_id
           - venue_name
-          - org_id
           - image_url
           - category
           - latitude
@@ -748,7 +746,6 @@ components:
           - p80_minutes
           - p90_minutes
           - queue_len
-          - service_rate_per_min
           - as_of
           - is_stale
           - eta_range
@@ -3190,6 +3187,9 @@ paths:
                   type: integer
                   minimum: 1
                   maximum: 500
+                locale:
+                  type: string
+                  maxLength: 35
       responses:
         "200":
           description: Success.
@@ -3241,6 +3241,17 @@ paths:
                           type:
                             - string
                             - "null"
+                        message_key:
+                          type:
+                            - string
+                            - "null"
+                        message_args:
+                          type:
+                            - object
+                            - "null"
+                          additionalProperties: {}
+                        locale:
+                          type: string
                       required:
                         - id
                         - title
@@ -3299,6 +3310,9 @@ paths:
                   type: integer
                   minimum: 1
                   maximum: 500
+                locale:
+                  type: string
+                  maxLength: 35
       responses:
         "200":
           description: Success.
@@ -3358,6 +3372,25 @@ paths:
                           type:
                             - string
                             - "null"
+                        title:
+                          type:
+                            - string
+                            - "null"
+                        body:
+                          type:
+                            - string
+                            - "null"
+                        message_key:
+                          type:
+                            - string
+                            - "null"
+                        message_args:
+                          type:
+                            - object
+                            - "null"
+                          additionalProperties: {}
+                        locale:
+                          type: string
                       required:
                         - recommendation_id
                         - venue_id

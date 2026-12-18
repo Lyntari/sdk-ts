@@ -4,6 +4,20 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 > **Versioning convention (2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
 
+## v0.4.1 - operator text in English or Spanish; fewer fields in two public answers
+
+Nothing breaks. Apps on v0.4.0 can upgrade without edits, and code that reads the deprecated fields still compiles.
+
+### Added
+
+- `locale` on `client.operator.insights(...)` and `client.operator.recommendations(...)` requests: `'en-US'` or `'es-MX'`. Any other value is ignored. Without it, each row comes back in its stadium's language. Where Spanish isn't available yet, rows come back in US English; each row's `locale` says which language it is in.
+- On each insight: `message_key`, `message_args` and `locale`, the message behind `title` and `body` and the language they are in.
+- On each recommendation: `title` and `body` describing the move, plus `message_key`, `message_args` and `locale`.
+
+### Deprecated
+
+- `WaitboardRow.org_id`, `WaitboardRow.service_rate_per_min` and `StadiumGeofenceRow.org_id`. The server no longer returns them. They are now optional in the types, marked deprecated, and will be removed in a future release. Code that reads them gets `undefined`.
+
 ## v0.4.0 - anonymous presence
 
 Nothing existing changes. Apps on v0.3.0 can upgrade without edits.
