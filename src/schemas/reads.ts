@@ -101,7 +101,8 @@ export const StadiumGeofencesRequestSchema = z.object({});
 export const StadiumGeofenceRowSchema = z
   .object({
     id: UuidSchema,
-    org_id: UuidSchema,
+    /** @deprecated No longer returned by the server. Will be removed in a future release. */
+    org_id: UuidSchema.optional(),
     name: z.string(),
     boundary: z.unknown(),
     active: z.boolean(),
@@ -145,7 +146,8 @@ export const WaitboardRowSchema = z
   .object({
     venue_id: UuidSchema.nullable(),
     venue_name: z.string().nullable(),
-    org_id: UuidSchema.nullable(),
+    /** @deprecated No longer returned by the server. Will be removed in a future release. */
+    org_id: UuidSchema.nullable().optional(),
     image_url: z.string().nullable(),
     category: z.string().nullable(),
     latitude: z.number().nullable(),
@@ -154,7 +156,8 @@ export const WaitboardRowSchema = z
     p80_minutes: z.number().nullable(),
     p90_minutes: z.number().nullable(),
     queue_len: z.number().int().nullable(),
-    service_rate_per_min: z.number().nullable(),
+    /** @deprecated No longer returned by the server. Will be removed in a future release. */
+    service_rate_per_min: z.number().nullable().optional(),
     as_of: IsoTimestampSchema.nullable(),
     is_stale: z.boolean().nullable(),
     eta_range: z.string().nullable(),

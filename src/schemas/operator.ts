@@ -54,7 +54,23 @@ export const OperatorReadRequestSchema = z.object({
   /** Optional; must equal the key's own org — a different org is rejected. */
   target_org: z.string().uuid().optional(),
   limit: z.number().int().min(1).max(500).optional(),
+  /**
+   * Optional. The language for `title` and `body`: `'en-US'` or `'es-MX'`. Any other value is
+   * ignored. Without it, each row uses its stadium's language. Where Spanish isn't available yet,
+   * rows are in US English; each row's `locale` says which.
+   */
+  locale: z.string().max(35).optional(),
 });
+
+/** The message behind a row's `title` and `body`, and the language they are in. */
+const OperatorMessageFields = {
+  /** The message's key, for clients that keep their own text. Null for rows written before messages. */
+  message_key: z.string().nullable().optional(),
+  /** The values the message fills in. */
+  message_args: z.record(z.unknown()).nullable().optional(),
+  /** The language `title` and `body` are in, such as `'en-US'` or `'es-MX'`. */
+  locale: z.string().optional(),
+};
 
 export const OperatorInsightSchema = z.object({
   id: z.string(),
@@ -67,6 +83,7 @@ export const OperatorInsightSchema = z.object({
   valid_until: z.string().nullable(),
   lifecycle_state: z.string().nullable(),
   created_at: z.string().nullable(),
+  ...OperatorMessageFields,
 });
 
 export const OperatorInsightsResponseSchema = z.object({
@@ -87,6 +104,11 @@ export const OperatorRecommendationSchema = z.object({
   valid_until: z.string().nullable(),
   status: z.string().nullable(),
   created_at: z.string().nullable(),
+  /** A short summary of the move, in `locale`. */
+  title: z.string().nullable().optional(),
+  /** The move in a sentence or two, in `locale`. */
+  body: z.string().nullable().optional(),
+  ...OperatorMessageFields,
 });
 
 export const OperatorRecommendationsResponseSchema = z.object({
