@@ -10,8 +10,9 @@
  *   - registering a schema whose EF isn't in the fleet fails CI.
  *
  * `sdk: false` entries are the legitimate non-SDK surface: the cron-only family
- * (`X-Internal-Token`) and the operator-JWT login. Keep
- * this list in lock-step with the deployed fleet — update it whenever an EF is
+ * (`X-Internal-Token`), the operator-JWT login, the staff functions that take a
+ * staff member's own sign-in, and the file upload that takes a venue connector
+ * key. Keep this list in lock-step with the deployed fleet — update it whenever an EF is
  * deployed or retired. (A live-fleet cross-check against the Supabase API is a
  * credentialed CI follow-up; this manifest is the reviewable source of truth.)
  */
@@ -21,7 +22,7 @@ export interface FleetEntry {
   /** Exposed as a typed method in `@lyntari/sdk` (⇒ must be in `efRegistry`). */
   readonly sdk: boolean;
   /** Why a `sdk: false` EF is intentionally not in the SDK. */
-  readonly exemptReason?: 'cron-internal-token' | 'operator-login';
+  readonly exemptReason?: 'cron-internal-token' | 'operator-login' | 'staff-sign-in' | 'connector-key';
 }
 
 export const DEPLOYED_FLEET: readonly FleetEntry[] = [
@@ -110,4 +111,15 @@ export const DEPLOYED_FLEET: readonly FleetEntry[] = [
   { slug: 'ml-run-eval', sdk: false, exemptReason: 'cron-internal-token' },
   { slug: 'ml-run-retraining', sdk: false, exemptReason: 'cron-internal-token' },
   { slug: 'ops-alert-notify', sdk: false, exemptReason: 'cron-internal-token' },
+  // Staff functions: each takes a staff member's own sign-in (an operator JWT
+  // from operator-auth) and checks its request body against a schema in the
+  // function itself. The public SDK doesn't carry the staff surface.
+  { slug: 'operator-auth', sdk: false, exemptReason: 'staff-sign-in' },
+  { slug: 'manage-operators', sdk: false, exemptReason: 'staff-sign-in' },
+  { slug: 'operator-actions', sdk: false, exemptReason: 'staff-sign-in' },
+  { slug: 'operator-policy', sdk: false, exemptReason: 'staff-sign-in' },
+  { slug: 'operator-devices', sdk: false, exemptReason: 'staff-sign-in' },
+  // ingest-file: a venue's scheduled export file, sent by the venue's own
+  // system with its connector key (X-Connector-Key) -- no consumer wire contract.
+  { slug: 'ingest-file', sdk: false, exemptReason: 'connector-key' },
 ];
