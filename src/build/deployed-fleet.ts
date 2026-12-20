@@ -119,6 +119,9 @@ export const DEPLOYED_FLEET: readonly FleetEntry[] = [
   { slug: 'operator-actions', sdk: false, exemptReason: 'staff-sign-in' },
   { slug: 'operator-policy', sdk: false, exemptReason: 'staff-sign-in' },
   { slug: 'operator-devices', sdk: false, exemptReason: 'staff-sign-in' },
+  { slug: 'operator-stream', sdk: false, exemptReason: 'staff-sign-in' },
+  { slug: 'operator-replay', sdk: false, exemptReason: 'staff-sign-in' },
+  { slug: 'operator-console', sdk: false, exemptReason: 'staff-sign-in' },
   // ingest-file: a venue's scheduled export file, sent by the venue's own
   // system with its connector key (X-Connector-Key) -- no consumer wire contract.
   { slug: 'ingest-file', sdk: false, exemptReason: 'connector-key' },
