@@ -1236,6 +1236,43 @@ describe('auth password hardening (change / request-reset / reset-token)', () =>
     expect(r.success).toBe(true);
   });
 
+  it('changePassword sends current_password and returns the new session', async () => {
+    client.setAccessToken('user-jwt');
+    const session = {
+      success: true,
+      token: 'jwt-2',
+      refresh_token: 'r-2',
+      user_id: '00000000-0000-4000-8000-000000000001',
+      expires_at: '2030-01-01T00:00:00.000Z',
+      sessions_ended: 3,
+    };
+    fetchMock.mockResolvedValueOnce(mockResponse({ ok: true, status: 200, body: session }));
+    const r = await client.auth.changePassword({ current_password: 'old-passphrase', new_password: 'a-strong-passphrase' });
+    const b = JSON.parse(fetchMock.mock.calls[0]![1]?.body as string);
+    expect(b.current_password).toBe('old-passphrase');
+    expect(b.new_password).toBe('a-strong-passphrase');
+    expect(b._auth.token).toBe('user-jwt');
+    expect(r).toEqual(session);
+  });
+
+  it('changePassword without current_password sends only new_password (older apps)', async () => {
+    client.setAccessToken('user-jwt');
+    fetchMock.mockResolvedValueOnce(mockResponse({ ok: true, status: 200, body: { success: true } }));
+    await client.auth.changePassword({ new_password: 'a-strong-passphrase' });
+    const b = JSON.parse(fetchMock.mock.calls[0]![1]?.body as string);
+    expect('current_password' in b).toBe(false);
+  });
+
+  it('changePassword surfaces a wrong current_password as a 403', async () => {
+    client.setAccessToken('user-jwt');
+    fetchMock.mockResolvedValueOnce(mockResponse({
+      ok: false, status: 403,
+      body: { error: { code: 'current_password_incorrect', message: 'The current password is wrong.', request_id: 'req_1' } },
+    }));
+    await expect(client.auth.changePassword({ current_password: 'wrong', new_password: 'a-strong-passphrase' }))
+      .rejects.toMatchObject({ status: 403, code: 'current_password_incorrect' });
+  });
+
   it('requestPasswordReset POSTs an email to /request-password-reset (HMAC only)', async () => {
     fetchMock.mockResolvedValueOnce(mockResponse({ ok: true, status: 200, body: { message: 'ok' } }));
     await client.auth.requestPasswordReset({ email: 'user@example.com' });

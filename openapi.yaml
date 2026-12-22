@@ -1206,6 +1206,10 @@ paths:
             schema:
               type: object
               properties:
+                current_password:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
                 new_password:
                   type: string
                   minLength: 8
@@ -1221,6 +1225,19 @@ paths:
                 properties:
                   success:
                     type: boolean
+                  token:
+                    type: string
+                  refresh_token:
+                    type: string
+                  user_id:
+                    type: string
+                    format: uuid
+                  expires_at:
+                    type: string
+                    format: date-time
+                  sessions_ended:
+                    type: integer
+                    minimum: 0
                 required:
                   - success
         "400":

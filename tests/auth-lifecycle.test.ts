@@ -298,6 +298,45 @@ describe('AuthLifecycle — login + persistence', () => {
     expect(events.some((e) => e.type === 'tokenRefreshed')).toBe(true);
   });
 
+  it('changePassword with current_password stores the new session it returns', async () => {
+    const expiresAt = isoFromNowMin(30);
+    fetchMock.mockResolvedValueOnce(
+      mockResponse({ ok: true, status: 200, body: { token: 'jwt-1', refresh_token: 'r-1', user_id: 'u-1', expires_at: expiresAt } }),
+    );
+    await client.auth.login({ email: 'a@b.c', password: 'pw' });
+
+    const newExpiresAt = isoFromNowMin(30);
+    const newExpiresAtMs = new Date(newExpiresAt).getTime();
+    fetchMock.mockResolvedValueOnce(
+      mockResponse({
+        ok: true,
+        status: 200,
+        body: { success: true, token: 'jwt-2', refresh_token: 'r-2', user_id: 'u-1', expires_at: newExpiresAt, sessions_ended: 2 },
+      }),
+    );
+    const r = await client.auth.changePassword({ current_password: 'pw', new_password: 'a-strong-passphrase' });
+
+    expect(r.success).toBe(true);
+    expect(client.getAccessToken()).toBe('jwt-2');
+    expect(await storage.get('refreshToken')).toBe('r-2');
+    expect(await storage.get('token_expires_at')).toBe(String(newExpiresAtMs));
+    expect(client.auth.state).toEqual({ user_id: 'u-1', expires_at: newExpiresAtMs });
+    // The email on file is kept.
+    expect(JSON.parse((await storage.get('authUser'))!)).toEqual({ email: 'a@b.c', user_id: 'u-1' });
+  });
+
+  it('changePassword without a new session in the answer leaves the stored session alone', async () => {
+    const expiresAt = isoFromNowMin(30);
+    fetchMock.mockResolvedValueOnce(
+      mockResponse({ ok: true, status: 200, body: { token: 'jwt-1', refresh_token: 'r-1', user_id: 'u-1', expires_at: expiresAt } }),
+    );
+    await client.auth.login({ email: 'a@b.c', password: 'pw' });
+    fetchMock.mockResolvedValueOnce(mockResponse({ ok: true, status: 200, body: { success: true } }));
+    await client.auth.changePassword({ new_password: 'a-strong-passphrase' });
+    expect(client.getAccessToken()).toBe('jwt-1');
+    expect(await storage.get('refreshToken')).toBe('r-1');
+  });
+
   it('forceRefresh rotates tokens and emits tokenRefreshed', async () => {
     // Login first.
     const loginExpiresAt = isoFromNowMin(30);

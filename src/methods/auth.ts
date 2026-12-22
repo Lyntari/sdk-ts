@@ -91,6 +91,8 @@ export interface AuthMethods {
    * `change-password` — change the authenticated user's password (HMAC + JWT;
    * the user is the JWT `sub`). `client.setAccessToken(token)` must be set.
    * The session-JWT factor — a caller can only change their own password.
+   * Pass `current_password` too: the server then checks it, signs the account
+   * out everywhere else, and returns a new session for this device.
    */
   changePassword(input: ChangePasswordRequest): Promise<ChangePasswordResponse>;
 
