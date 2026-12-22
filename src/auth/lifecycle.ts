@@ -294,7 +294,19 @@ export class AuthLifecycle {
 
       requestPasswordReset: (input) => this.rawAuth.requestPasswordReset(input),
 
-      changePassword: (input) => this.rawAuth.changePassword(input),
+      changePassword: async (input) => {
+        const result = await this.rawAuth.changePassword(input);
+        // With current_password, the server ends every session and returns a new one for this device.
+        // Same user, so this is stored like a refresh.
+        if (result.success && result.token && result.refresh_token && result.expires_at) {
+          await this.handleRefreshSucceeded({
+            access_token: result.token,
+            refresh_token: result.refresh_token,
+            expires_at: result.expires_at,
+          });
+        }
+        return result;
+      },
 
       deleteAccount: async (input?: DeleteAccountRequest): Promise<DeleteAccountResponse> => {
         const result = await this.rawAuth.deleteAccount(input);

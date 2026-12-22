@@ -228,13 +228,33 @@ export type RequestPasswordResetResponse = z.infer<typeof RequestPasswordResetRe
  * from the JWT `sub`, so a caller can only change their OWN password. This is
  * the session-JWT factor that closes the shared-secret takeover for logged-in
  * users. `new_password` follows `PasswordSchema`.
+ *
+ * `current_password` (optional since v0.5.0): send it. When it is sent, the
+ * server checks it before changing anything (a wrong one is refused with 403
+ * `current_password_incorrect`, and repeated wrong ones with 429 `locked`), and
+ * on success it signs the account out everywhere and returns a fresh session
+ * for this device. Without it the call behaves as before. It becomes required
+ * in the next major version.
  */
 export const ChangePasswordRequestSchema = z.object({
+  current_password: z.string().min(1).max(200).optional(),
   new_password: PasswordSchema,
 });
 
+/**
+ * `success` is always present. When `current_password` was sent and the change
+ * worked, the response also carries a new session for this device (`token`,
+ * `refresh_token`, `user_id`, `expires_at`, the same shape as login) and
+ * `sessions_ended`, the number of sessions that were signed out. Clients built
+ * with `auth: { storage }` store the new session automatically.
+ */
 export const ChangePasswordResponseSchema = z.object({
   success: z.boolean(),
+  token: z.string().optional(),
+  refresh_token: z.string().optional(),
+  user_id: UuidSchema.optional(),
+  expires_at: IsoTimestampSchema.optional(),
+  sessions_ended: z.number().int().nonnegative().optional(),
 });
 
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
