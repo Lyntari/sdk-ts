@@ -302,7 +302,7 @@ function build(): void {
       },
       {
         url: 'https://bqabxkymqrfyqnvucpfk.supabase.co/functions/v1',
-        description: 'Sandbox (development) — for integration testing against non-production data.',
+        description: 'Development — for integration testing against non-production data.',
       },
     ],
     tags: [

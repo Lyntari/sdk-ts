@@ -4,6 +4,12 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 > **Versioning convention (2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
 
+## Unreleased
+
+### Changed
+
+- `openapi.yaml`: the second server is now described as "Development". It was called "Sandbox (development)". Its address is the same, and nothing in the SDK's code or types changes.
+
 ## v0.5.0 - check the current password when it changes
 
 Nothing breaks. Apps on v0.4.1 can upgrade without edits.
