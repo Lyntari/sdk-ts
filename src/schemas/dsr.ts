@@ -31,7 +31,7 @@ export const SubmitDsrResponseSchema = z.object({
     /** The accepted request verb, echoed back. */
     request_type: z.string(),
     /** Verb-specific result payload (shape depends on `request_type`). */
-    result: z.unknown(),
+    result: z.unknown().optional(),
   }),
 });
 

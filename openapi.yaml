@@ -445,6 +445,7 @@ components:
       required:
         - success
         - user_id
+      additionalProperties: {}
     VisitSignalsResponse:
       type: object
       properties:
@@ -477,6 +478,7 @@ components:
         - success
         - visit_id
         - order_id
+      additionalProperties: {}
     PosCurrentVisitsResponse:
       type: array
       items:
@@ -491,11 +493,13 @@ components:
           current_stadium_id:
             type: string
             format: uuid
+        additionalProperties: {}
     LocationUpdateResponse:
       type: object
       properties:
         in_stadium:
           type: boolean
+      additionalProperties: {}
     BeaconDetectionResponse:
       type: object
       properties:
@@ -519,11 +523,13 @@ components:
             - near
             - far
             - unknown
+            - null
       required:
         - should_prompt
         - reason
         - venue_id
         - band
+      additionalProperties: {}
     BeaconConfigResponse:
       type: array
       items:
@@ -571,6 +577,7 @@ components:
           type:
             - integer
             - "null"
+      additionalProperties: {}
     UpdateNotificationPreferencesResponse:
       type: object
       properties:
@@ -582,6 +589,7 @@ components:
           type:
             - integer
             - "null"
+      additionalProperties: {}
     NotificationTriggerResponse:
       oneOf:
         - type: object
@@ -605,6 +613,7 @@ components:
             - sent
             - reason
             - request_id
+          additionalProperties: {}
         - type: object
           properties:
             sent:
@@ -616,6 +625,7 @@ components:
           required:
             - sent
             - request_id
+          additionalProperties: {}
     NotificationEventResponse:
       type: object
       additionalProperties: {}
@@ -659,6 +669,7 @@ components:
           - active
           - created_at
           - updated_at
+        additionalProperties: {}
     WaitboardResponse:
       type: array
       items:
@@ -751,6 +762,7 @@ components:
           - eta_range
           - conf
           - conf_label
+        additionalProperties: {}
     GetProfileResponse:
       type: object
       properties:
@@ -766,6 +778,7 @@ components:
         - id
         - email
         - created_at
+      additionalProperties: {}
     GetVisitHistoryResponse:
       type: object
       properties:
@@ -805,6 +818,7 @@ components:
                   - high
                   - medium
                   - low
+                  - null
             required:
               - visit_id
               - venue_id
@@ -813,9 +827,11 @@ components:
               - end_ts
               - closed_reason
               - vcs_band
+            additionalProperties: {}
       required:
         - total_count
         - visits
+      additionalProperties: {}
     GetNotificationHistoryResponse:
       type: object
       properties:
@@ -891,9 +907,11 @@ components:
               - clicked_at
               - dismissed_at
               - meta
+            additionalProperties: {}
       required:
         - total_count
         - notifications
+      additionalProperties: {}
     GetCategoriesResponse:
       type: object
       properties:
@@ -915,8 +933,10 @@ components:
               - display_name
               - icon_id
               - sort_order
+            additionalProperties: {}
       required:
         - categories
+      additionalProperties: {}
   parameters: {}
 paths:
   /consumer-login:
@@ -1932,6 +1952,7 @@ paths:
                         current_stadium_id:
                           type: string
                           format: uuid
+                      additionalProperties: {}
                   beacons:
                     type: array
                     items:

@@ -75,7 +75,7 @@ export const StadiumZonesRequestSchema = z.object({
  */
 export const StadiumZonesResponseSchema = z.object({
   zones: z.array(z.record(z.string(), z.unknown())),
-  geofence: z.unknown().nullable(),
+  geofence: z.unknown().nullable().optional(),
 });
 
 export type StadiumZonesRequest = z.infer<typeof StadiumZonesRequestSchema>;
@@ -104,7 +104,7 @@ export const StadiumGeofenceRowSchema = z
     /** @deprecated No longer returned by the server. Will be removed in a future release. */
     org_id: UuidSchema.optional(),
     name: z.string(),
-    boundary: z.unknown(),
+    boundary: z.unknown().optional(),
     active: z.boolean(),
     created_at: IsoTimestampSchema,
     updated_at: IsoTimestampSchema,
