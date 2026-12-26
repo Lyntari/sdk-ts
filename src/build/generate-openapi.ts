@@ -42,13 +42,14 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  extendZodWithOpenApi,
   OpenAPIRegistry,
   OpenApiGeneratorV31,
 } from '@asteasolutions/zod-to-openapi';
 import { stringify as yamlStringify } from 'yaml';
-import { z } from 'zod';
+import type { z } from 'zod';
 
+// Must stay above the schemas: see the note in the file.
+import './extend-zod.js';
 import {
   efRegistry,
   type EfRegistryEntry,
@@ -112,8 +113,6 @@ import {
   GetCategoriesResponseSchema,
 } from '../schemas/index.js';
 
-extendZodWithOpenApi(z);
-
 // === Output path ============================================================
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -134,7 +133,7 @@ const SECURITY_SCHEME_NAME: Record<EfAuthMode, string> = {
 function build(): void {
   const registry = new OpenAPIRegistry();
 
-  // zod-to-openapi v7's `register()` returns a NEW schema instance with
+  // zod-to-openapi's `register()` returns a NEW schema instance with
   // metadata attached (the original schema is unchanged). For paths to emit
   // `$ref` instead of inlining, they must reference the RETURNED instance.
   // We keep a map keyed by the original schema → registered version so the

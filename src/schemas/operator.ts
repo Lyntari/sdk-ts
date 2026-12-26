@@ -67,7 +67,7 @@ const OperatorMessageFields = {
   /** The message's key, for clients that keep their own text. Null for rows written before messages. */
   message_key: z.string().nullable().optional(),
   /** The values the message fills in. */
-  message_args: z.record(z.unknown()).nullable().optional(),
+  message_args: z.record(z.string(), z.unknown()).nullable().optional(),
   /** The language `title` and `body` are in, such as `'en-US'` or `'es-MX'`. */
   locale: z.string().optional(),
 };
@@ -140,7 +140,7 @@ export const OperatorAuditEventSchema = z.object({
   outcome: z.string(),
   request_id: z.string().nullable(),
   /** Event-specific structured detail (opaque; shape depends on `event_type`). */
-  detail: z.unknown(),
+  detail: z.unknown().optional(),
 });
 
 export const OperatorAuditLogResponseSchema = z.object({
@@ -314,8 +314,8 @@ export const OperatorOnboardRequestSchema = z.discriminatedUnion('action', [
     venue_id: z.string().uuid().optional(),
     source_format: z.string(),
     stream: z.string(),
-    column_map: z.record(z.unknown()).optional(),
-    transforms: z.record(z.unknown()).optional(),
+    column_map: z.record(z.string(), z.unknown()).optional(),
+    transforms: z.record(z.string(), z.unknown()).optional(),
     label: z.string().optional(),
   }),
 ]);
@@ -324,7 +324,7 @@ export const OperatorOnboardRequestSchema = z.discriminatedUnion('action', [
 export const OperatorOnboardResponseSchema = z.object({
   action: z.string(),
   /** Action-specific payload (the venue config object, or the created row's ids). */
-  result: z.unknown(),
+  result: z.unknown().optional(),
 });
 
 export type IssuedApiKey = z.infer<typeof IssuedApiKeySchema>;

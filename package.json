@@ -1,6 +1,6 @@
 {
   "name": "@lyntari/sdk",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Official Lyntari API SDK — typed methods, runtime validation, HMAC-signed transport.",
   "license": "UNLICENSED",
   "private": false,
@@ -41,12 +41,12 @@
     "node": ">=18"
   },
   "dependencies": {
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@asteasolutions/zod-to-openapi": "^7.3.0",
+    "@asteasolutions/zod-to-openapi": "^8.5.0",
     "@noble/curves": "2.5.0",
-    "@redocly/cli": "^2.30.4",
+    "@redocly/cli": "~2.88.0",
     "@types/node": "^20.14.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
