@@ -4,11 +4,25 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 > **Versioning convention (2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
 
-## Unreleased
+## v0.6.0 - zod 4
+
+The SDK now uses zod 4.6.7 or later. Earlier versions have a high-severity flaw: checking a very large array can use up all memory ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)).
+
+**This is a breaking change only if your app uses the exported schemas** (names ending in `Schema`, and `efRegistry`). Apps that only call client methods and use the exported data types, such as `WaitboardRow`, can upgrade without edits. Client methods send and return the same data as before.
+
+### Upgrading an app that uses the exported schemas
+
+1. **Types.** The schemas are zod 4 objects. If you combine them with schemas of your own, or name zod types such as `ZodError` around them, move your app to zod 4 first (`npm install zod@^4.6.7`). Schemas from zod 3 and zod 4 don't mix. zod's own [migration guide](https://zod.dev/v4/changelog) lists what changes in your code. The data types you get from the schemas are the same as in v0.5.0.
+2. **Stricter checks.** These values passed before and are now refused:
+   - UUIDs that don't follow the standard, such as `11111111-1111-1111-1111-111111111111`. Real UUIDs and the all-zero one still pass. Look for made-up ids in your test data.
+   - Times without seconds, such as `2026-01-02T03:04Z`.
+   - `Infinity`, and whole numbers above `Number.MAX_SAFE_INTEGER`.
+3. **Error messages.** zod's default messages have new wording: `Required` is now `Invalid input: expected string, received undefined`, and `Invalid uuid` is now `Invalid UUID`. Some issue codes and fields changed too. If your code compares messages or codes, update it. The SDK's own password messages are the same.
 
 ### Changed
 
-- `openapi.yaml`: the second server is now described as "Development". It was called "Sandbox (development)". Its address is the same, and nothing in the SDK's code or types changes.
+- `openapi.yaml` is more exact, though the API itself hasn't changed. Objects that may carry extra fields now say so (`additionalProperties`), and `null` is listed among the allowed values where a field with a fixed list can be null.
+- `openapi.yaml`: the second server is now described as "Development". It was called "Sandbox (development)". Its address is the same.
 
 ## v0.5.0 - check the current password when it changes
 
