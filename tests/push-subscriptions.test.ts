@@ -537,8 +537,9 @@ describe('PushSubscriptions — end-to-end via createLyntariClient bridge', () =
 
 describe('PushSubscriptions — initialize() (end-to-end OneSignal setup)', () => {
   // Build a richer OneSignal mock that includes the `initialize`/`setAppId`
-  // shim, the `setNotificationOpenedHandler`, and the v5 / v4 foreground
-  // notification listener surfaces. Distinct from `mockOneSignal()` above —
+  // shim, the v4 `setNotificationOpenedHandler`, and the v5 / v4 foreground
+  // notification listener surfaces. (`onesignal-plugin.test.ts` runs the real
+  // v5 plugin.) Distinct from `mockOneSignal()` above —
   // those tests only need the `User.pushSubscription` change-listener shape.
   interface InitMockOpts {
     /** Which init API to expose: 'v5' (initialize), 'v4' (setAppId), 'legacy' (_appID only). */
@@ -635,8 +636,8 @@ describe('PushSubscriptions — initialize() (end-to-end OneSignal setup)', () =
     ).toThrow(/OneSignal namespace not available/);
   });
 
-  it('wires setNotificationOpenedHandler and fires onNotificationOpened + auto-reports opened', async () => {
-    const { mock, calls } = makeInitMock();
+  it('falls back to v4 setNotificationOpenedHandler, fires onNotificationOpened + auto-reports opened', async () => {
+    const { mock, calls } = makeInitMock({ initApi: 'v4', foregroundApi: 'v4' });
     const { module, notificationEvent } = setupForInit();
     const onOpened = vi.fn();
     module.initialize({
@@ -711,7 +712,7 @@ describe('PushSubscriptions — initialize() (end-to-end OneSignal setup)', () =
   });
 
   it('skips auto-reporting when notificationEvent dep is absent', async () => {
-    const { mock, calls } = makeInitMock();
+    const { mock, calls } = makeInitMock({ initApi: 'v4', foregroundApi: 'v4' });
     const saveSubscription = vi.fn().mockResolvedValue({ ok: true });
     let currentUserId: string | null = 'u-1';
     const module = new PushSubscriptions({

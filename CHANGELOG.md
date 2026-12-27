@@ -4,6 +4,16 @@ All notable changes to `@lyntari/sdk` are documented in this file. The format is
 
 > **Versioning convention (2026-05-27).** Going forward, version headers are written as `## vX.Y.Z` (or `## vX.Y.Z - <one-line summary>`) with no date stamp. Release dates live in git tags + npm package metadata. The earlier `## vX.Y.Z - Unreleased` → CI-stamps-on-tag pattern was retired (the stamping step in `.github/workflows/publish.yml` was removed at the same time). Historical sections written under the old convention — including the dated v0.2.0 header and the v0.2.1 / v0.2.2 / v0.2.3 sections still tagged `- Unreleased` — are preserved as-is. New version sections added below should use the simpler format.
 
+## Unreleased
+
+Nothing breaks. Apps on v0.6.0 can upgrade without edits.
+
+### Fixed
+
+- `client.pushSubscriptions.initialize(...)`: `onNotificationOpened` now fires, and `opened` is reported, with version 5 of the OneSignal Cordova plugin. The SDK listened through `setNotificationOpenedHandler`, which version 5 no longer has. It now uses `Notifications.addEventListener('click', ...)`, and the old name only where that is missing. `stop()` removes the listener.
+
+If your app added a `click` listener of its own to make up for this, remove it when you upgrade, or each tap is handled twice.
+
 ## v0.6.0 - zod 4
 
 The SDK now uses zod 4.6.7 or later. Earlier versions have a high-severity flaw: checking a very large array can use up all memory ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)).

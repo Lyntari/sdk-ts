@@ -88,6 +88,8 @@ export class PushSubscriptions {
   private authUnsubscribe: (() => void) | null = null;
   private foregroundListener: ((event: unknown) => void) | null = null;
   private foregroundOneSignal: unknown = null;
+  private clickListener: ((event: unknown) => void) | null = null;
+  private clickOneSignal: unknown = null;
 
   constructor(private readonly deps: PushSubscriptionsDeps) {}
 
@@ -155,9 +157,10 @@ export class PushSubscriptions {
     this.wireForegroundListener(oneSignal, opts.onForegroundNotification);
 
     // Opened handler — fires when the user taps the notification body.
-    // Always exists on the OneSignal Cordova plugin surface (it's the
-    // primary tap-routing hook). Auto-reports `opened` and dispatches
-    // to the host's routing callback.
+    // `Notifications.addEventListener('click', …)` is OneSignal v5, which no
+    // longer has `setNotificationOpenedHandler`; that one is the v4 fallback.
+    // Either path auto-reports `opened` and dispatches to the host's routing
+    // callback.
     this.wireOpenedHandler(oneSignal, opts.onNotificationOpened);
 
     // Subscription save lifecycle.
@@ -235,37 +238,51 @@ export class PushSubscriptions {
     onNotificationOpened?: (payload: NotificationOpenedPayload) => void,
   ): void {
     const os = oneSignal as unknown as Record<string, unknown>;
-    if (typeof os.setNotificationOpenedHandler !== 'function') {
-      this.deps.logger?.warn?.('[@lyntari/sdk push-subscriptions] setNotificationOpenedHandler unavailable');
+    const Notifications = os.Notifications as
+      | undefined
+      | { addEventListener?: (event: 'click', listener: (event: unknown) => void) => void };
+
+    const opened = (event: unknown) => {
+      const e = event as {
+        notification?: { additionalData?: Record<string, unknown> };
+        additionalData?: Record<string, unknown>;
+      };
+      const data = e.notification?.additionalData ?? e.additionalData ?? {};
+      const notificationId = typeof data.notification_id === 'string' ? data.notification_id : undefined;
+
+      // Auto-report `opened` to notification-event.
+      if (notificationId && this.deps.notificationEvent) {
+        void this.deps
+          .notificationEvent({
+            notification_id: notificationId,
+            event_type: 'opened',
+            timestamp_ms: Date.now(),
+            meta: data,
+          })
+          .catch(() => {
+            // Silent — engagement analytics shouldn't block routing.
+          });
+      }
+
+      onNotificationOpened?.({ data, notificationId });
+    };
+
+    if (typeof Notifications?.addEventListener === 'function') {
+      this.clickOneSignal = oneSignal;
+      this.clickListener = opened;
+      Notifications.addEventListener('click', opened);
+      this.deps.logger?.log?.('[@lyntari/sdk push-subscriptions] click listener registered (v5 API)');
       return;
     }
-    (os.setNotificationOpenedHandler as (cb: (jsonData: unknown) => void) => void)(
-      (jsonData: unknown) => {
-        const jd = jsonData as {
-          notification?: { additionalData?: Record<string, unknown> };
-          additionalData?: Record<string, unknown>;
-        };
-        const data = jd.notification?.additionalData ?? jd.additionalData ?? {};
-        const notificationId = typeof data.notification_id === 'string' ? data.notification_id : undefined;
 
-        // Auto-report `opened` to notification-event.
-        if (notificationId && this.deps.notificationEvent) {
-          void this.deps
-            .notificationEvent({
-              notification_id: notificationId,
-              event_type: 'opened',
-              timestamp_ms: Date.now(),
-              meta: data,
-            })
-            .catch(() => {
-              // Silent — engagement analytics shouldn't block routing.
-            });
-        }
+    // Legacy v4 API.
+    if (typeof os.setNotificationOpenedHandler === 'function') {
+      (os.setNotificationOpenedHandler as (cb: (event: unknown) => void) => void)(opened);
+      this.deps.logger?.log?.('[@lyntari/sdk push-subscriptions] notification-opened handler registered (v4 legacy API)');
+      return;
+    }
 
-        onNotificationOpened?.({ data, notificationId });
-      },
-    );
-    this.deps.logger?.log?.('[@lyntari/sdk push-subscriptions] notification-opened handler registered');
+    this.deps.logger?.warn?.('[@lyntari/sdk push-subscriptions] no notification-opened API found');
   }
 
   /**
@@ -338,6 +355,12 @@ export class PushSubscriptions {
           };
       Notifications?.removeEventListener?.('foregroundWillDisplay', this.foregroundListener);
     }
+    if (this.clickOneSignal && this.clickListener) {
+      const Notifications = (this.clickOneSignal as Record<string, unknown>).Notifications as
+        | undefined
+        | { removeEventListener?: (event: 'click', listener: (event: unknown) => void) => void };
+      Notifications?.removeEventListener?.('click', this.clickListener);
+    }
     this.authUnsubscribe?.();
 
     this.oneSignalRef = null;
@@ -346,6 +369,8 @@ export class PushSubscriptions {
     this.authUnsubscribe = null;
     this.foregroundListener = null;
     this.foregroundOneSignal = null;
+    this.clickListener = null;
+    this.clickOneSignal = null;
     this.pending = null;
     this.lastSavedSubscriptionId = null;
   }
